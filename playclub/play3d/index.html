@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#3d8fe6">
 <title>Play Club Worlds</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head><body>
 <main id="game">
@@ -22,5 +22,6 @@
   <div id="panel" hidden></div>
   <div id="loading">Loading the world…</div>
 </main>
-<script type="module" src="js/main.js?v=2"></script>
+<script>window.p3dFail=function(msg,detail){var l=document.getElementById("loading");if(!l)return;l.innerHTML="";var d=document.createElement("div");d.className="fail";var p=document.createElement("p");p.textContent=msg;d.appendChild(p);if(detail){var s=document.createElement("small");s.textContent=detail;d.appendChild(s);}var b=document.createElement("button");b.type="button";b.textContent="Try again";b.onclick=function(){location.reload()};d.appendChild(b);var h=document.createElement("button");h.type="button";h.className="soft";h.textContent="Back to Play Club";h.onclick=function(){location.href="../index.html?go=adventure"};d.appendChild(h);l.appendChild(d);};setTimeout(function(){if(document.getElementById("loading")&&!window.p3dStarted)window.p3dFail("The world is taking a long time to load.","Check the internet connection, then try again.")},30000);</script>
+<script type="module" src="js/main.js?v=3"></script>
 </body></html>

@@ -55,3 +55,4 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 body:has(#panel:not([hidden])) :is(#stats,#jump,#tools,#stick){visibility:hidden}
 @media (max-height:430px){#panel{padding-top:64px}.card .sub,.card .pick{display:none}.outfit{width:76px;height:64px;gap:2px;font-size:13px}.outfit i{width:30px;height:30px}.card h1{margin:0 0 6px}}
 @media (max-width:600px){#tools{bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 62px)}#stats{top:54px}}
+#loading .fail{max-width:520px;padding:20px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}#loading .fail p{margin:0}#loading .fail small{font-size:15px;font-weight:600;opacity:.85}#loading .fail button{height:56px;min-width:200px;border:0;border-radius:18px;background:#fff;color:#45307a;font-size:19px;font-weight:900}#loading .fail button.soft{background:rgba(255,255,255,.25);color:#fff}
