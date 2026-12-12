@@ -1,0 +1,57 @@
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#3d8fe6;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#2b2547;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#game{position:fixed;inset:0;overflow:hidden}
+#view{position:absolute;inset:0;touch-action:none}
+#view canvas{display:block;touch-action:none}
+.pill{background:rgba(255,255,255,.92);border:0;border-radius:999px;box-shadow:0 4px 14px rgba(20,30,80,.22);font-weight:800;padding:0 18px;height:52px;display:flex;align-items:center;gap:8px;font-size:18px}
+.round{width:52px;justify-content:center;padding:0;font-size:22px}
+#hud{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;gap:10px;align-items:center;pointer-events:none;z-index:12}
+#hud>*{pointer-events:auto}
+#title{pointer-events:none;font-size:17px;color:#45307a}
+#mute{margin-left:auto}
+#stats{position:absolute;top:62px;left:0;display:flex;gap:8px;pointer-events:none}
+#stats .pill{height:44px;font-size:18px;padding:0 14px;pointer-events:auto}
+#stick{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;background:rgba(255,255,255,.22);border:3px solid rgba(255,255,255,.75);display:none;z-index:4;pointer-events:none}
+#stick.on{display:block}
+#knob{position:absolute;left:50%;top:50%;width:62px;height:62px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 3px 10px rgba(0,0,0,.25);transform:translate(-50%,-50%)}
+#jump{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;border:4px solid #fff;background:#ff7eb6;color:#fff;font-weight:900;font-size:19px;letter-spacing:.5px;box-shadow:0 6px 18px rgba(80,20,60,.35);z-index:5;display:none;touch-action:none}
+#jump.down{transform:scale(.92);background:#ff5ca2}
+.touch #jump{display:block}
+#tools{position:absolute;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;z-index:5;align-items:flex-end}
+#hint{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);background:rgba(30,30,70,.55);color:#fff;padding:8px 14px;border-radius:12px;font-size:15px;font-weight:600;pointer-events:none;white-space:nowrap;z-index:3}
+.touch #hint{display:none}
+#toast{position:absolute;left:50%;top:22%;transform:translate(-50%,0) scale(.9);background:#fff;color:#45307a;font-weight:900;font-size:26px;padding:14px 26px;border-radius:20px;box-shadow:0 8px 30px rgba(20,30,80,.3);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:6;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
+#panel{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:rgba(40,40,110,.35);padding:76px 14px 14px}
+#panel[hidden]{display:none}
+.card{background:#fff;border-radius:26px;box-shadow:0 14px 40px rgba(20,30,80,.35);padding:22px 24px;max-width:min(680px,100%);max-height:100%;overflow:auto;text-align:center}
+.card h1{margin:0 0 4px;font-size:32px;color:#45307a}
+.card p{margin:4px 0 14px;font-size:17px;color:#6b5f8f;font-weight:600}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.big{min-width:150px;height:64px;border:0;border-radius:18px;background:#7c5cff;color:#fff;font-weight:900;font-size:21px;padding:0 22px;box-shadow:0 5px 0 #5a3fd1}
+.big.alt{background:#ffd34d;color:#5a3a00;box-shadow:0 5px 0 #d9a91e}
+.big.soft{background:#eef0fb;color:#45307a;box-shadow:0 5px 0 #cfd3ec}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.big:disabled{opacity:.45}
+.outfit{width:96px;height:96px;border-radius:22px;border:4px solid transparent;background:#f3f1fb;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:15px}
+.outfit i{width:44px;height:44px;border-radius:12px;display:block;border:3px solid rgba(0,0,0,.12)}
+.outfit.on{border-color:#7c5cff;background:#ece6ff}
+.course{width:170px;min-height:110px;border:0;border-radius:20px;background:#f3f1fb;padding:12px;font-weight:900;font-size:19px;color:#45307a;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;box-shadow:0 4px 0 #d9d4ee}
+.course small{font-size:14px;color:#6b5f8f;font-weight:700}
+.course:disabled{opacity:.5}
+#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#3d8fe6;color:#fff;font-size:24px;font-weight:800;z-index:20}
+/* builder hotbar */
+.slot{width:60px;height:60px;border-radius:16px;border:3px solid rgba(255,255,255,.7);background:rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 3px 10px rgba(20,30,80,.2)}
+.slot img{width:48px;height:48px;pointer-events:none}
+.slot.on{border-color:#ffd34d;background:#fff;transform:translateY(-6px)}
+.mode{height:60px;border-radius:16px;border:0;font-weight:900;font-size:17px;padding:0 14px;display:flex;align-items:center;gap:6px;box-shadow:0 3px 10px rgba(20,30,80,.2);background:#fff;color:#45307a}
+.mode.breaking{background:#ff7e6b;color:#fff}
+.picker{display:grid;grid-template-columns:repeat(5,64px);gap:10px;justify-content:center}
+.picker button{width:64px;height:64px;border-radius:16px;border:3px solid #e7e3f7;background:#f6f4fd;padding:0}
+.picker img{width:52px;height:52px}
+@media (max-height:430px){.pill{height:46px;font-size:16px}.round{width:46px}.slot{width:52px;height:52px}.slot img{width:40px;height:40px}.mode{height:52px;font-size:15px}#jump{width:88px;height:88px}.card{padding:14px 18px}.card h1{font-size:26px}.big{height:56px;font-size:19px;min-width:130px}.outfit{width:84px;height:84px}.course{min-height:92px;width:150px}#stats{top:54px}}
+@media (max-width:560px){#back span{display:none}#title{font-size:15px}}
+body:has(#panel:not([hidden])) :is(#stats,#jump,#tools,#stick){visibility:hidden}
+@media (max-height:430px){#panel{padding-top:64px}.card .sub,.card .pick{display:none}.outfit{width:76px;height:64px;gap:2px;font-size:13px}.outfit i{width:30px;height:30px}.card h1{margin:0 0 6px}}
+@media (max-width:600px){#tools{bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 62px)}#stats{top:54px}}

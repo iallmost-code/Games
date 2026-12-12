@@ -7,3 +7,50 @@
 .cr-under .cr-fill-layer,.cr-outline .cr-line-art{position:absolute;display:block;-webkit-user-drag:none;user-select:none}
 .cr-outline .cr-line-art{pointer-events:none}
 .cr-art-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#76599a;font:600 20px/1.2 system-ui,sans-serif}
+/* ---- Phone layout for the coloring book & paint studio (real CSS pixels, outside the scaled stage) ---- */
+.cr-studio.cr-phone{position:fixed;inset:0;width:auto;height:auto;z-index:60;display:grid;gap:8px;box-sizing:border-box;padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;--sw:46px}
+.cr-phone>*{position:relative;z-index:1}
+.cr-phone.cr-land{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"colors main tools"}
+.cr-phone.cr-port{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"main" "colors" "tools"}
+.cr-p-colors{grid-area:colors;display:grid;grid-template-columns:repeat(3,var(--sw));grid-auto-rows:var(--sw);gap:6px;align-content:center;padding:7px 5px}
+.cr-phone .cr-swatch{width:100%;height:100%;min-height:0;margin:0;padding:0;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #9fb3b8,0 3px 0 #b8c8cc;cursor:pointer;transition:transform .12s}
+.cr-phone .cr-swatch.active{outline:0;transform:scale(1.08);box-shadow:0 0 0 3px #3f5b6b,0 0 0 6px #fff,0 0 0 8px #3f5b6b}
+.cr-p-main{grid-area:main;display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0}
+.cr-p-bar{flex:none;display:flex;align-items:center;gap:6px;height:50px}
+.cr-p-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;margin:0;padding:4px;border:2px solid #c6d3d9;border-radius:16px;background:#fffdfb;color:#4d6475;font:800 13px/1.1 "Segoe UI",Arial,sans-serif;box-shadow:0 3px 0 #c5d1d4;cursor:pointer;touch-action:manipulation}
+.cr-p-btn svg{width:26px;height:26px;flex:none;pointer-events:none}
+.cr-p-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #c5d1d4}
+.cr-p-btn:disabled{opacity:.38;cursor:default;transform:none}
+.cr-p-home{flex:none;width:64px;height:50px;background:#f6e7f0;border-color:#dcb5c9;color:#7a4b67}
+.cr-p-arrow{flex:none;width:54px;height:50px}
+.cr-p-arrow svg{width:28px;height:28px}
+.cr-p-title{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;line-height:1.15;color:#46596b}
+.cr-p-title strong{max-width:100%;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr-p-title span{max-width:100%;font-size:12px;font-weight:600;color:#7f8f9a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr-p-pic{flex:1;position:relative;min-height:0;overflow:hidden;touch-action:none}
+.cr-phone .cr-paper{left:0;top:0;transform-origin:0 0;border-radius:14px}
+.cr-p-tools{grid-area:tools;display:grid;grid-template-columns:repeat(2,68px);grid-auto-rows:auto;gap:6px;align-content:center}
+.cr-phone .cr-p-tools .cr-tool{height:64px;min-height:0;padding:4px}
+.cr-phone .cr-tool.active{border:3px solid #4fa392;background:#d6eee5;color:#2f6a5d;box-shadow:0 3px 0 #9fcdbf}
+.cr-p-ico{display:flex;width:30px;height:30px;align-items:center;justify-content:center}
+.cr-p-ico svg{width:30px;height:30px}
+.cr-p-hist{height:52px}
+.cr-p-hist svg{width:24px;height:24px}
+.cr-phone .cr-clear{grid-column:1/-1;flex-direction:row;gap:6px;height:40px;margin-top:6px;border-style:dashed;background:transparent;box-shadow:none;color:#97747b;font-size:13px}
+.cr-phone .cr-clear svg{width:20px;height:20px}
+.cr-p-toast{position:absolute;left:50%;top:8px;z-index:6;max-width:90%;margin:0;padding:7px 14px;border-radius:14px;background:#3f4f62e6;color:#fff;font:700 14px/1.3 "Segoe UI",Arial,sans-serif;text-align:center;transform:translateX(-50%);pointer-events:none;opacity:0;transition:opacity .25s}
+.cr-p-toast.show{opacity:1}
+.cr-p-turn{position:absolute;left:0;right:0;text-align:center;font:700 14px/1.3 "Segoe UI",Arial,sans-serif;color:#7d8f9a;pointer-events:none}
+.cr-p-ask,.cr-phone .cr-pause{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:#334355a6}
+.cr-phone .cr-dialog{min-width:0;width:min(420px,100%);padding:22px 20px;border-radius:24px}
+.cr-phone .cr-dialog h2{font-size:24px;margin:0 0 8px}
+.cr-phone .cr-dialog p{margin:0 0 18px;color:#7b8a96;font-size:16px}
+.cr-p-ask-row{display:flex;gap:10px}
+.cr-p-ask-row .cr-btn,.cr-phone .cr-pause .cr-btn{flex:1;min-height:54px;font-size:18px}
+.cr-phone.cr-port .cr-p-colors{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:50px;align-content:start}
+.cr-phone.cr-port .cr-swatch{justify-self:center;width:50px;height:50px}
+.cr-phone.cr-port .cr-p-tools .cr-tool{height:70px}
+.cr-phone.cr-port .cr-p-tools{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cr-phone.cr-port .cr-clear{grid-column:4;margin-top:0;height:52px;flex-direction:column;gap:2px}
+@media (max-height:340px){.cr-studio.cr-phone{--sw:40px;gap:6px}.cr-p-bar{height:44px}.cr-p-home,.cr-p-arrow{height:44px}.cr-phone .cr-p-tools .cr-tool{height:56px}.cr-p-hist{height:46px}.cr-phone .cr-clear{height:36px;margin-top:2px}}
+@media (max-width:640px) and (orientation:landscape){.cr-studio.cr-phone{gap:6px}.cr-p-tools{grid-template-columns:repeat(2,60px)}.cr-p-home{width:54px}.cr-p-arrow{width:44px}.cr-p-title strong{font-size:15px}}

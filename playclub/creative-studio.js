@@ -13,12 +13,79 @@
       image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     });
   }
+  // Stamp shapes. CreativeArt.icon has no star, heart or bubble (they all came out as plain circles),
+  // so those three are drawn here; everything else falls back to the shared icon art.
+  const STAMPS = ["star", "heart", "flower", "bubble", "fish"];
+  function stampSVG(name, color) {
+    const edge = 'stroke="#464363" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"',
+      wrap = (b) => '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">' + b + "</svg>";
+    if (name === "star")
+      return wrap('<path d="M50 6 62 36 94 38 69 59 77 91 50 73 23 91 31 59 6 38 38 36Z" fill="' + color + '" ' + edge + "/>");
+    if (name === "heart")
+      return wrap(
+        '<path d="M50 88C20 66 6 50 6 32 6 18 17 8 30 8c9 0 16 5 20 13 4-8 11-13 20-13 13 0 24 10 24 24 0 18-14 34-44 56Z" fill="' +
+          color + '" ' + edge + "/>",
+      );
+    if (name === "bubble")
+      return wrap(
+        '<circle cx="50" cy="50" r="40" fill="' + color + '" fill-opacity=".55" ' + edge +
+          '/><path d="M30 38q6-13 20-15" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>',
+      );
+    return icon(name, color);
+  }
+  // Simple pictures for the big phone buttons (no emoji, so every device shows the same thing).
+  function toolIcon(name, color) {
+    const s = 'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"',
+      wrap = (b) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + b + "</svg>";
+    if (name === "fill")
+      return wrap(
+        '<path d="M5 11h12.2L11 17Z" fill="' + color + '"/><path d="M4 10 11 3l7 7-7 7Z" ' + s + '/>' +
+          '<path d="M20.3 14.2c1 1.6 1.6 2.8 1.6 3.7a1.9 1.9 0 0 1-3.8 0c0-.9.6-2.1 2.2-3.7Z" fill="' + color +
+          '" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
+      );
+    if (name === "brush")
+      return wrap(
+        '<path d="M20.5 3.5 11.5 12.5" ' + s + ' stroke-width="3.4"/>' +
+          '<path d="M10.5 11.5c-3 0-4.5 2-4.5 4.5 0 2-1.2 3.2-3 3.5 2 1.6 4 1.8 6 1.2 3-1 4.4-3.4 4.1-6Z" fill="' + color +
+          '" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+      );
+    if (name === "rainbow")
+      return wrap(
+        ["#f477a4", "#ffc66f", "#99dba9", "#8bbdeb"]
+          .map((c, i) => {
+            const r = 9 - i * 2.2;
+            return '<path d="M' + (12 - r) + " 19a" + r + " " + r + " 0 0 1 " + 2 * r + ' 0" fill="none" stroke="' + c +
+              '" stroke-width="2.4" stroke-linecap="round"/>';
+          })
+          .join(""),
+      );
+    if (name === "eraser")
+      return wrap(
+        '<path d="M14.5 3.5 21 10 11 20H6.5L3 16.5Z" fill="#f7b8cc" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>' +
+          '<path d="M8.5 9.5 15 16M11 20h10" ' + s + "/>",
+      );
+    if (name === "undo") return wrap('<path d="M9 14 4 9l5-5" ' + s + '/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" ' + s + "/>");
+    if (name === "redo") return wrap('<path d="m15 14 5-5-5-5" ' + s + '/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" ' + s + "/>");
+    if (name === "home") return wrap('<path d="M3 11.5 12 4l9 7.5" ' + s + '/><path d="M5.5 10v10h5v-6h3v6h5V10" ' + s + "/>");
+    if (name === "trash")
+      return wrap('<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" ' + s + "/>");
+    if (name === "prev") return wrap('<path d="M15 4 7 12l8 8" ' + s + ' stroke-width="3.2"/>');
+    if (name === "next") return wrap('<path d="m9 4 8 8-8 8" ' + s + ' stroke-width="3.2"/>');
+    return "";
+  }
+  // Phones (and very small windows): the 1280x800 stage would shrink the studio to about half size,
+  // so the studio gets its own full-screen layout with big buttons instead.
+  function phoneLayout() {
+    const w = window.innerWidth || document.documentElement.clientWidth,
+      h = window.innerHeight || document.documentElement.clientHeight;
+    return Math.min(w, h) < 600 || Math.min(w / 1280, h / 800) < 0.7;
+  }
   function stampImage(name, color) {
     const key = name + color;
     if (!imageCache.has(key))
       imageCache.set(
         key,
-        imageFrom(icon(name, color)).catch((e) => {
+        imageFrom(stampSVG(name, color)).catch((e) => {
           imageCache.delete(key);
           throw e;
         }),
@@ -83,9 +150,22 @@
       colorsOpen = false,
       art = null,
       saveTimer = 0,
+      phone = phoneLayout(),
+      portrait = window.innerHeight > window.innerWidth,
+      toastTimer = 0,
+      resizeTimer = 0,
+      fitWatch = null,
       root = document.createElement("section");
     root.className = "cr-studio";
     options.parent.append(root);
+    // On a phone the studio lives outside the scaled stage, as its own full-screen layer.
+    function mountRoot() {
+      const parent = phone ? document.body : options.parent;
+      if (root.parentNode !== parent) parent.append(root);
+      root.className = "cr-studio" + (phone ? " cr-phone " + (portrait ? "cr-port" : "cr-land") : "");
+    }
+    // Phone brush sizes are fixed (no slider): big enough for a small finger to see.
+    const curSize = () => (phone ? (tool === "eraser" ? 34 : 22) : size);
     const key = () => (mode === "painting" ? "painting" : pages[pageIndex].draftKey);
     function el(tag, cls, parent = root, text) {
       const n = document.createElement(tag);
@@ -104,7 +184,14 @@
       return b;
     }
     function say(text) {
-      if (status) status.textContent = text;
+      if (!status) return;
+      status.textContent = text;
+      if (phone) {
+        clearTimeout(toastTimer);
+        const tip = !/^(Saved on this device|Your art saves)/.test(text);
+        status.classList.toggle("show", tip);
+        if (tip) toastTimer = setTimeout(() => status && status.classList.remove("show"), 2600);
+      }
     }
     function saveNow() {
       clearTimeout(saveTimer);
@@ -367,11 +454,11 @@
       canvas.setPointerCapture?.(e.pointerId);
       const [x, y] = coords(e);
       if (tool === "stamp") {
-        commit({ type: "stamp", name: stamp, color, size: Math.max(40, size * 3), x, y });
+        commit({ type: "stamp", name: stamp, color, size: Math.max(40, curSize() * 3), x, y });
         pointerId = null;
         return;
       }
-      live = { type: "stroke", tool, color, size, points: [[x, y]] };
+      live = { type: "stroke", tool, color, size: curSize(), points: [[x, y]] };
       if (tool === "eraser" && art && art.ready && mode === "coloring") eraseOnArt(live);
       renderInk();
     }
@@ -411,7 +498,12 @@
       if (destroyed) return;
       finishStroke();
       renderTicket++;
+      fitWatch?.disconnect();
+      fitWatch = null;
+      clearTimeout(toastTimer);
+      mountRoot();
       root.replaceChildren();
+      if (phone) return buildPhone();
       const head = el("header", "cr-head");
       const title = el("div", "cr-title", head);
       el("div", "cr-kicker", title, "PLAYCLUB · MAKE SOMETHING WONDERFUL");
@@ -520,7 +612,7 @@
       }
       if (tool === "stamp") {
         const stamps = el("div", "cr-stamps", tools);
-        for (const name of ["star", "heart", "flower", "bubble", "fish"]) {
+        for (const name of STAMPS) {
           const b = btn(
             "",
             "cr-stamp" + (stamp === name ? " active" : ""),
@@ -531,7 +623,7 @@
             stamps,
             name + " stamp",
           );
-          b.innerHTML = icon(name, color);
+          b.innerHTML = stampSVG(name, color);
         }
       }
       const history = el("div", "cr-history", tools);
@@ -597,7 +689,238 @@
         );
       status = el("div", "cr-save-status", tools, "Your art saves on this device.");
       status.setAttribute("role", "status");
-      const paper = el("div", "cr-paper");
+      makePaper(root);
+      const bottom = el("div", "cr-studio-bottom");
+      if (mode === "coloring") {
+        const group = Math.floor(pageIndex / 6),
+          start = group * 6;
+        const prev = btn(
+          "‹",
+          "cr-page cr-page-nav",
+          () => choosePage(Math.max(0, start - 6)),
+          bottom,
+          "Previous coloring pages",
+        );
+        prev.disabled = group === 0;
+        pages.slice(start, start + 6).forEach((p, j) => {
+          const i = start + j;
+          btn(p.title, "cr-page" + (pageIndex === i ? " active" : ""), () => choosePage(i), bottom);
+        });
+        const next = btn("›", "cr-page cr-page-nav", () => choosePage(start + 6), bottom, "Next coloring pages");
+        next.disabled = start + 6 >= pages.length;
+      } else
+        el(
+          "div",
+          "cr-paint-tip",
+          bottom,
+          "Try the rainbow brush, stamp a little fish, or draw a world that only you can imagine.",
+        );
+      refreshArt();
+      updateHistory();
+      if (keyboardVisible) showCursor();
+      if (colorsOpen) colorPanel();
+      if (paused) pauseVeil();
+    }
+    // ---- Phone layout: colors | picture | tools, everything big and few ----
+    function fitPaper(pic, paper, hint) {
+      const r = pic.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const s = Math.min(r.width / 922, r.height / 562),
+        x = (r.width - 922 * s) / 2,
+        y = portrait ? 0 : (r.height - 562 * s) / 2;
+      paper.style.transform = "translate(" + x + "px," + y + "px) scale(" + s + ")";
+      if (hint) hint.style.top = y + 562 * s + 14 + "px";
+    }
+    function buildPhone() {
+      colorsOpen = false;
+      const colors = el("div", "cr-p-colors");
+      colors.setAttribute("role", "group");
+      colors.setAttribute("aria-label", "Colors");
+      palette.slice(0, 18).forEach((v) => {
+        const b = btn(
+          "",
+          "cr-swatch" + (color === v ? " active" : ""),
+          () => {
+            finishStroke();
+            color = v;
+            build();
+          },
+          colors,
+          "Color " + v,
+        );
+        b.style.background = v;
+        b.setAttribute("aria-pressed", String(color === v));
+      });
+      const main = el("div", "cr-p-main"),
+        bar = el("div", "cr-p-bar", main);
+      btn(
+        "",
+        "cr-p-btn cr-p-home",
+        () => {
+          finishStroke();
+          saveNow();
+          options.onHome();
+        },
+        bar,
+        "Go home",
+      ).innerHTML = toolIcon("home") + '<span class="cr-p-lbl">Home</span>';
+      const name = el("div", "cr-p-title", bar);
+      if (mode === "coloring") {
+        const prev = btn("", "cr-p-btn cr-p-arrow", () => choosePage(pageIndex - 1), bar, "Previous picture");
+        prev.innerHTML = toolIcon("prev");
+        prev.dataset.page = "prev";
+        prev.disabled = pageIndex === 0;
+        bar.insertBefore(prev, name);
+        el("strong", "", name, pages[pageIndex].title);
+        el("span", "", name, "Picture " + (pageIndex + 1) + " of " + pages.length);
+        const next = btn("", "cr-p-btn cr-p-arrow", () => choosePage(pageIndex + 1), bar, "Next picture");
+        next.innerHTML = toolIcon("next");
+        next.dataset.page = "next";
+        next.disabled = pageIndex >= pages.length - 1;
+      } else {
+        el("strong", "", name, "Paint Studio");
+        el("span", "", name, "Draw anything you can imagine");
+      }
+      const pic = el("div", "cr-p-pic", main),
+        paper = makePaper(pic);
+      status = el("div", "cr-save-status cr-p-toast", pic, "");
+      status.setAttribute("role", "status");
+      const hint = portrait ? el("div", "cr-p-turn", pic, "Turn your phone sideways for a bigger picture") : null;
+      const tools = el("div", "cr-p-tools"),
+        available =
+          mode === "coloring"
+            ? [
+                ["fill", "Fill"],
+                ["brush", "Brush"],
+                ["eraser", "Eraser"],
+                ["stamp", "Stamps"],
+              ]
+            : [
+                ["brush", "Brush"],
+                ["rainbow", "Rainbow"],
+                ["eraser", "Eraser"],
+                ["stamp", "Stamps"],
+              ];
+      for (const [id, title] of available) {
+        const b = btn(
+          "",
+          "cr-p-btn cr-tool" + (tool === id ? " active" : ""),
+          () => {
+            finishStroke();
+            // Tapping Stamps again picks the next stamp shape.
+            if (id === "stamp" && tool === "stamp") stamp = STAMPS[(STAMPS.indexOf(stamp) + 1) % STAMPS.length];
+            tool = id;
+            build();
+          },
+          tools,
+          id === "stamp" && tool === "stamp" ? "Stamps: " + stamp + ". Tap again for a new shape" : title,
+        );
+        b.innerHTML =
+          '<span class="cr-p-ico">' +
+          (id === "stamp" ? stampSVG(stamp, color) : toolIcon(id, color)) +
+          '</span><span class="cr-p-lbl">' +
+          title +
+          "</span>";
+        b.setAttribute("aria-pressed", String(tool === id));
+      }
+      const undo = btn(
+        "",
+        "cr-p-btn cr-p-hist",
+        () => {
+          finishStroke();
+          draft.undo();
+          persist();
+          redrawAll();
+          updateHistory();
+        },
+        tools,
+        "Undo",
+      );
+      undo.innerHTML = toolIcon("undo") + '<span class="cr-p-lbl">Undo</span>';
+      undo.dataset.history = "undo";
+      const redo = btn(
+        "",
+        "cr-p-btn cr-p-hist",
+        () => {
+          finishStroke();
+          draft.redo();
+          persist();
+          redrawAll();
+          updateHistory();
+        },
+        tools,
+        "Redo",
+      );
+      redo.innerHTML = toolIcon("redo") + '<span class="cr-p-lbl">Redo</span>';
+      redo.dataset.history = "redo";
+      btn(
+        "",
+        "cr-p-btn cr-clear",
+        () => {
+          finishStroke();
+          clearPrompt = true;
+          build();
+        },
+        tools,
+        "Clear picture",
+      ).innerHTML = toolIcon("trash") + '<span class="cr-p-lbl">Clear</span>';
+      if (clearPrompt) {
+        const veil = el("div", "cr-p-ask"),
+          panel = el("div", "cr-dialog", veil);
+        panel.setAttribute("role", "dialog");
+        el("h2", "", panel, "Start this picture fresh?");
+        el("p", "", panel, "Everything on this picture will be wiped away.");
+        const row = el("div", "cr-p-ask-row", panel);
+        btn(
+          "Keep art",
+          "cr-btn cr-primary",
+          () => {
+            clearPrompt = false;
+            build();
+          },
+          row,
+        );
+        btn(
+          "Clear page",
+          "cr-btn",
+          () => {
+            finishStroke();
+            draft.clear();
+            persist();
+            clearPrompt = false;
+            build();
+            redrawAll();
+          },
+          row,
+        );
+      }
+      fitPaper(pic, paper, hint);
+      if (window.ResizeObserver) {
+        fitWatch = new ResizeObserver(() => fitPaper(pic, paper, hint));
+        fitWatch.observe(pic);
+      }
+      refreshArt();
+      updateHistory();
+      if (keyboardVisible) showCursor();
+      if (paused) pauseVeil();
+    }
+    // Switch layouts when the window is resized or the phone is turned.
+    function onResize() {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (destroyed) return;
+        const nextPhone = phoneLayout(),
+          nextPortrait = window.innerHeight > window.innerWidth;
+        if (nextPhone !== phone || (nextPhone && nextPortrait !== portrait)) {
+          phone = nextPhone;
+          portrait = nextPortrait;
+          build();
+        }
+      }, 120);
+    }
+    // The picture: fill layer + drawing canvas + line art. Shared by the laptop and phone layouts.
+    function makePaper(parent) {
+      const paper = el("div", "cr-paper", parent);
       under = el("div", "cr-under", paper);
       canvas = el("canvas", "cr-ink", paper);
       canvas.width = 900;
@@ -629,35 +952,7 @@
       canvas.addEventListener("pointerup", up);
       canvas.addEventListener("pointercancel", up);
       canvas.addEventListener("lostpointercapture", () => finishStroke());
-      const bottom = el("div", "cr-studio-bottom");
-      if (mode === "coloring") {
-        const group = Math.floor(pageIndex / 6),
-          start = group * 6;
-        const prev = btn(
-          "‹",
-          "cr-page cr-page-nav",
-          () => choosePage(Math.max(0, start - 6)),
-          bottom,
-          "Previous coloring pages",
-        );
-        prev.disabled = group === 0;
-        pages.slice(start, start + 6).forEach((p, j) => {
-          const i = start + j;
-          btn(p.title, "cr-page" + (pageIndex === i ? " active" : ""), () => choosePage(i), bottom);
-        });
-        const next = btn("›", "cr-page cr-page-nav", () => choosePage(start + 6), bottom, "Next coloring pages");
-        next.disabled = start + 6 >= pages.length;
-      } else
-        el(
-          "div",
-          "cr-paint-tip",
-          bottom,
-          "Try the rainbow brush, stamp a little fish, or draw a world that only you can imagine.",
-        );
-      refreshArt();
-      updateHistory();
-      if (keyboardVisible) showCursor();
-      if (colorsOpen) colorPanel();
+      return paper;
     }
     function colorPanel() {
       const veil = el("div", "cr-colors-veil"),
@@ -711,8 +1006,8 @@
       if (!mark) mark = el("div", "cr-key-cursor", root.querySelector(".cr-paper"));
       mark.style.left = 10 + cursor[0] + "px";
       mark.style.top = 10 + cursor[1] + "px";
-      mark.style.width = size + "px";
-      mark.style.height = size + "px";
+      mark.style.width = curSize() + "px";
+      mark.style.height = curSize() + "px";
     }
     function paintKey(e) {
       if (paused || (tool === "fill" && !pages[pageIndex]?.raster)) return;
@@ -723,7 +1018,7 @@
         cursor = [Math.max(0, Math.min(900, cursor[0] + vector[0])), Math.max(0, Math.min(540, cursor[1] + vector[1]))];
         keyboardVisible = true;
         if (e.shiftKey && tool !== "stamp" && tool !== "fill")
-          commit({ type: "stroke", tool, color, size, points: [before, [...cursor]] });
+          commit({ type: "stroke", tool, color, size: curSize(), points: [before, [...cursor]] });
         showCursor();
       }
       if (e.key === " ") {
@@ -733,8 +1028,8 @@
           if (art && art.ready) fillAt(cursor[0], cursor[1]);
         }
         else if (tool === "stamp")
-          commit({ type: "stamp", name: stamp, color, size: Math.max(40, size * 3), x: cursor[0], y: cursor[1] });
-        else commit({ type: "stroke", tool, color, size, points: [[...cursor]] });
+          commit({ type: "stamp", name: stamp, color, size: Math.max(40, curSize() * 3), x: cursor[0], y: cursor[1] });
+        else commit({ type: "stroke", tool, color, size: curSize(), points: [[...cursor]] });
         showCursor();
       }
     }
@@ -742,10 +1037,14 @@
       if (destroyed || paused) return;
       finishStroke();
       paused = true;
+      pauseVeil();
+    }
+    function pauseVeil() {
       const veil = el("div", "cr-pause"),
         panel = el("div", "cr-dialog", veil);
       el("h2", "", panel, "Your art is right here.");
       const b = el("button", "cr-btn cr-primary", panel, "Keep creating");
+      b.type = "button";
       b.onclick = () => {
         paused = false;
         veil.remove();
@@ -777,6 +1076,8 @@
       }
     }
     window.addEventListener("keydown", keydown);
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
     build();
     return {
       pause,
@@ -786,6 +1087,12 @@
         destroyed = true;
         renderTicket++;
         window.removeEventListener("keydown", keydown);
+        window.removeEventListener("resize", onResize);
+        window.removeEventListener("orientationchange", onResize);
+        clearTimeout(resizeTimer);
+        clearTimeout(toastTimer);
+        fitWatch?.disconnect();
+        fitWatch = null;
         root.remove();
       },
       getStatus: () => (paused ? "paused" : "studio"),
