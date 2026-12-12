@@ -1,0 +1,47 @@
+import { THREE, makeStage, loadAssets, Character, FollowCam, Input, sound, savedOutfit, placeShadow, IS_TOUCH } from './engine.js';
+
+const params = new URLSearchParams(location.search);
+const which = params.get('game') === 'obby' ? 'obby' : 'blocks';
+if (IS_TOUCH) document.body.classList.add('touch');
+const $ = id => document.getElementById(id);
+
+$('back').onclick = () => { location.href = '../index.html?go=adventure'; };
+const muteBtn = $('mute');
+const showMute = () => { muteBtn.textContent = sound.muted ? '🔇' : '🔊'; };
+showMute(); muteBtn.onclick = () => { sound.toggle(); showMute(); };
+
+let toastTimer = 0;
+export function toast(text, ms = 1600) {
+  const t = $('toast'); t.textContent = text; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+async function boot() {
+  const stage = makeStage($('view'));
+  let assets;
+  try { assets = await loadAssets(); }
+  catch (e) { $('loading').textContent = 'The world could not load. Check the connection and try again.'; return; }
+  const player = new Character(assets.kid, savedOutfit());
+  stage.scene.add(player.root, player.shadow);
+  const cam = new FollowCam(stage.camera);
+  const ctx = { THREE, stage, assets, player, cam, toast, sound, $, paused: true, plats: [] };
+  const input = new Input(stage.renderer.domElement, { knob: $('knob'), jump: $('jump') }, cam, { onTap: (x, y, b) => game.onTap && game.onTap(x, y, b) });
+  ctx.input = input;
+  const mod = which === 'obby' ? await import('./obby.js?v=2') : await import('./blocks.js?v=3');
+  const game = mod.createGame(ctx);
+  $('loading').remove();
+  let last = performance.now();
+  const frame = now => {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    game.update(dt, now / 1000);
+    if (!ctx.paused) placeShadow(player, game.world, ctx.plats);
+    player.animate(dt);
+    cam.update(player, game.world, dt, now / 1000);
+    stage.dome.position.copy(stage.camera.position);
+    stage.renderer.render(stage.scene, stage.camera);
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  window.__play3d = { ctx, game };
+}
+boot();

@@ -1,0 +1,45 @@
+// Block types. Tile names match the Blender-rendered atlas (assets/atlas.webp).
+export const TILES = ['grass_top', 'grass_side', 'dirt', 'stone', 'sand', 'planks', 'log_side', 'log_top', 'leaves', 'glass', 'brick', 'water', 'pink', 'purple', 'sky', 'yellow', 'white', 'orange', 'mint', 'red', 'lava', 'bounce', 'checkpoint', 'finish', 'snow', 'dark', 'gold', 'cloud'];
+export const ATLAS = { cols: 8, rows: 4, tile: 128, pad: 8 };
+const T = n => TILES.indexOf(n);
+
+// faces: [top, side, bottom]
+const defs = [
+  null,
+  { name: 'Grass', key: 'grass', faces: ['grass_top', 'grass_side', 'dirt'] },
+  { name: 'Dirt', key: 'dirt', faces: ['dirt'] },
+  { name: 'Stone', key: 'stone', faces: ['stone'] },
+  { name: 'Sand', key: 'sand', faces: ['sand'] },
+  { name: 'Planks', key: 'planks', faces: ['planks'] },
+  { name: 'Log', key: 'log', faces: ['log_top', 'log_side', 'log_top'] },
+  { name: 'Leaves', key: 'leaves', faces: ['leaves'] },
+  { name: 'Glass', key: 'glass', faces: ['glass'], see: true },
+  { name: 'Brick', key: 'brick', faces: ['brick'] },
+  { name: 'Water', key: 'water', faces: ['water'], see: true, liquid: true },
+  { name: 'Pink', key: 'pink', faces: ['pink'] },
+  { name: 'Purple', key: 'purple', faces: ['purple'] },
+  { name: 'Sky blue', key: 'sky', faces: ['sky'] },
+  { name: 'Yellow', key: 'yellow', faces: ['yellow'] },
+  { name: 'White', key: 'white', faces: ['white'] },
+  { name: 'Orange', key: 'orange', faces: ['orange'] },
+  { name: 'Mint', key: 'mint', faces: ['mint'] },
+  { name: 'Red', key: 'red', faces: ['red'] },
+  { name: 'Lava', key: 'lava', faces: ['lava'], hazard: true, glow: true },
+  { name: 'Bounce pad', key: 'bounce', faces: ['bounce', 'pink', 'pink'], bounce: true },
+  { name: 'Checkpoint', key: 'checkpoint', faces: ['checkpoint', 'mint', 'mint'], checkpoint: true },
+  { name: 'Finish', key: 'finish', faces: ['finish', 'white', 'white'], finish: true },
+  { name: 'Snow', key: 'snow', faces: ['snow'] },
+  { name: 'Night', key: 'dark', faces: ['dark'] },
+  { name: 'Gold', key: 'gold', faces: ['gold'] },
+  { name: 'Cloud', key: 'cloud', faces: ['cloud'] },
+];
+export const B = {};
+export const BLOCKS = defs.map((d, id) => {
+  if (!d) return null;
+  const f = d.faces.length === 1 ? [d.faces[0], d.faces[0], d.faces[0]] : d.faces;
+  const out = { id, ...d, tiles: f.map(T), solid: !d.liquid, see: !!d.see };
+  B[d.key] = id;
+  return out;
+});
+// Blocks the builder offers, in hotbar order (icons rendered in Blender).
+export const BUILDABLE = ['grass', 'dirt', 'stone', 'planks', 'log', 'leaves', 'glass', 'brick', 'sand', 'pink', 'purple', 'sky', 'yellow', 'white', 'orange', 'mint', 'red', 'snow', 'dark', 'gold'];

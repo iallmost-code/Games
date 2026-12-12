@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#3d8fe6">
+<title>Play Club Worlds</title>
+<link rel="stylesheet" href="style.css?v=4">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head><body>
+<main id="game">
+  <div id="view"></div>
+  <div id="hud">
+    <button id="back" class="pill" type="button" aria-label="Back to Play Club">◀ <span>Play Club</span></button>
+    <div id="title" class="pill"></div>
+    <button id="mute" class="pill round" type="button" aria-label="Sound on or off">🔊</button>
+    <div id="stats"></div>
+  </div>
+  <div id="stick"><div id="knob"></div></div>
+  <button id="jump" type="button" aria-label="Jump">JUMP</button>
+  <div id="tools"></div>
+  <div id="hint"></div>
+  <div id="toast"></div>
+  <div id="panel" hidden></div>
+  <div id="loading">Loading the world…</div>
+</main>
+<script type="module" src="js/main.js?v=2"></script>
+</body></html>
