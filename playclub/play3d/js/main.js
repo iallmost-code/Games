@@ -16,11 +16,14 @@ export function toast(text, ms = 1600) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
 }
 
+function hasWebGL() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } }
 async function boot() {
+  window.p3dStarted = true;
+  if (!hasWebGL()) { window.p3dFail('This game needs 3D graphics, and this browser has them turned off.', 'Try it in Chrome or Safari, or turn on hardware acceleration in the browser settings.'); return; }
   const stage = makeStage($('view'));
   let assets;
   try { assets = await loadAssets(); }
-  catch (e) { $('loading').textContent = 'The world could not load. Check the connection and try again.'; return; }
+  catch (e) { window.p3dFail('The world could not load.', 'Check the internet connection, then try again.'); return; }
   const player = new Character(assets.kid, savedOutfit());
   stage.scene.add(player.root, player.shadow);
   const cam = new FollowCam(stage.camera);
@@ -44,4 +47,4 @@ async function boot() {
   requestAnimationFrame(frame);
   window.__play3d = { ctx, game };
 }
-boot();
+boot().catch(e => { console.error(e); window.p3dFail('Something went wrong starting the world.', String(e && e.message || e).slice(0, 120)); });
