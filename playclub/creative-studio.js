@@ -216,9 +216,23 @@
     }
     function loadArt(page) {
       const loading = (art = { src: page.raster, ready: false, draftKey: page.draftKey });
-      const img = new Image();
+      const img = new Image(),
+        regionImg = new Image(),
+        regionSrc = page.raster.replace("assets/coloring/", "assets/coloring/regions/").replace(/\?.*$/, "") + "?v=3";
+      let pending = 2,
+        regionOk = false;
       img.decoding = "async";
-      img.onload = () => {
+      regionImg.decoding = "async";
+      const both = () => {
+        if (--pending === 0) build2();
+      };
+      regionImg.onload = () => {
+        regionOk = true;
+        both();
+      };
+      regionImg.onerror = both;
+      img.onload = both;
+      const build2 = () => {
         if (art !== loading || destroyed) return;
         const scale = Math.min(1, 1536 / img.naturalWidth),
           w = Math.round(img.naturalWidth * scale),
@@ -238,7 +252,13 @@
           pc.fillStyle = "#fff";
           pc.fillRect(0, 0, w, h);
           pc.drawImage(img, 0, 0, w, h);
-          mask = ColorFill.makeMask(pc.getImageData(0, 0, w, h).data, w, h);
+          const linePixels = pc.getImageData(0, 0, w, h).data;
+          if (regionOk && regionImg.naturalWidth === img.naturalWidth && regionImg.naturalHeight === img.naturalHeight) {
+            pc.imageSmoothingEnabled = false;
+            pc.clearRect(0, 0, w, h);
+            pc.drawImage(regionImg, 0, 0, w, h);
+            mask = ColorFill.makeRegions(pc.getImageData(0, 0, w, h).data, linePixels, w, h);
+          } else mask = ColorFill.makeMask(linePixels, w, h);
           maskCache.clear();
           maskCache.set(page.raster, mask);
         }
@@ -267,9 +287,11 @@
         mountArt();
       };
       img.onerror = () => {
+        pending = -1;
         if (art === loading) say("This picture could not load. Check the connection and pick it again.");
       };
       img.src = page.raster;
+      regionImg.src = regionSrc;
     }
     function mountArt() {
       if (!art || !art.ready || !under || !over) return;
