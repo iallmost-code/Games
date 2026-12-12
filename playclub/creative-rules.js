@@ -19,12 +19,12 @@ function valid(action){if(!action||typeof action!=='object')return null;const a=
 class ArtDraft{
  constructor(){this.actions=[];this.past=[];this.future=[];}
  snapshot(){this.past.push([...this.actions]);if(this.past.length>40)this.past.shift();this.future=[];}
- commit(a){const action=valid(a);if(!action||this.actions.length>=350)return false;this.snapshot();this.actions.push(action);return true;}
+ commit(a){const action=valid(a);if(!action||this.actions.length>=1500)return false;this.snapshot();this.actions.push(action);return true;}
  undo(){if(!this.past.length)return false;this.future.push([...this.actions]);this.actions=this.past.pop();return true;}
  redo(){if(!this.future.length)return false;this.past.push([...this.actions]);this.actions=this.future.pop();return true;}
  clear(){if(!this.actions.length)return false;this.snapshot();this.actions=[];return true;}
  serialize(){return{v:1,actions:this.actions};}
- static from(data){const draft=new ArtDraft();if(data&&Array.isArray(data.actions))draft.actions=data.actions.slice(0,350).map(valid).filter(Boolean);return draft;}
+ static from(data){const draft=new ArtDraft();if(data&&Array.isArray(data.actions))draft.actions=data.actions.slice(0,1500).map(valid).filter(Boolean);return draft;}
 }
 const api={catalog,PlaySession,ArtDraft,baking};root.CreativeRules=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
