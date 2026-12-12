@@ -1,0 +1,8 @@
+(function(root){'use strict';
+// Close small breaks in the line art for hit testing, without changing the drawing.
+function sumTable(bits,w,h){const stride=w+1,table=new Uint32Array(stride*(h+1));for(let y=0;y<h;y++){let row=0;for(let x=0;x<w;x++){row+=bits[y*w+x];table[(y+1)*stride+x+1]=table[y*stride+x+1]+row;}}return table;}
+function neighborhood(table,w,h,x,y,r){const s=w+1,x0=Math.max(0,x-r),x1=Math.min(w,x+r+1),y0=Math.max(0,y-r),y1=Math.min(h,y+r+1);return [table[y1*s+x1]-table[y0*s+x1]-table[y1*s+x0]+table[y0*s+x0],(x1-x0)*(y1-y0)];}
+function makeMask(pixels,w,h,r=5){const lines=new Uint8Array(w*h);for(let n=0;n<lines.length;n++){const i=n*4;lines[n]=pixels[i]<155||pixels[i+1]<155||pixels[i+2]<155?1:0;}let table=sumTable(lines,w,h),expanded=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)expanded[y*w+x]=neighborhood(table,w,h,x,y,r)[0]>0?1:0;table=sumTable(expanded,w,h);const closed=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const [sum,area]=neighborhood(table,w,h,x,y,r);closed[y*w+x]=sum===area?1:0;}return closed;}
+function flood(pixels,w,h,x,y,color,mask){x=Math.floor(x);y=Math.floor(y);if(x<0||y<0||x>=w||y>=h)return 0;const seen=new Uint8Array(w*h),stack=[y*w+x],rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));let count=0;while(stack.length){const n=stack.pop();if(seen[n]||mask[n])continue;seen[n]=1;const i=n*4;pixels[i]=rgb[0];pixels[i+1]=rgb[1];pixels[i+2]=rgb[2];count++;if(n%w)stack.push(n-1);if(n%w<w-1)stack.push(n+1);if(n>=w)stack.push(n-w);if(n<w*(h-1))stack.push(n+w);}return count;}
+const api={makeMask,flood};root.ColorFill=api;if(typeof module!=='undefined')module.exports=api;
+})(typeof window!=='undefined'?window:globalThis);

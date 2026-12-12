@@ -1,0 +1,19 @@
+(function(root){'use strict';
+const palette={star:'#ffd878',heart:'#f59dbd',moon:'#b6b2f1',flower:'#eeb0d7',note:'#8adaca',diamond:'#94cfe8',red:'#ee718b',yellow:'#ffe080',blue:'#83baf1',orange:'#f9ac73',green:'#8ed7a9',purple:'#bb96de'};
+function icon(name,color,silhouette=false){const fill=silhouette?'#39264e':palette[color]||color||palette[name]||'#cba9e7',line=silhouette?'#39264e':'#684573',shine=silhouette?'':`<path d="M31 27 Q35 20 43 22" fill="none" stroke="#fff6e4" stroke-width="5" stroke-linecap="round" opacity=".8"/>`;let art='';
+ if(name==='star')art=`<path d="M50 9 62 35 91 39 69 59 75 88 50 73 25 88 31 59 9 39 38 35Z"/><path d="m50 25 6 15 17 3-13 11 3 16-13-8-13 8 3-16-13-11 17-3Z" opacity=".15" fill="#fff" stroke="none"/>`;
+ if(name==='heart')art='<path d="M50 87C39 76 9 57 10 34 11 9 40 9 50 29 60 9 89 9 90 34 91 57 61 76 50 87Z"/>';
+ if(name==='moon')art='<path d="M75 13A39 39 0 1 0 86 72C48 83 29 42 57 14A40 40 0 0 1 75 13Z"/><path d="m76 27 4 10 11 2-9 7 3 11-9-6-9 6 3-11-9-7 11-2Z" stroke-width="2"/>';
+ if(name==='flower'){for(let i=0;i<6;i++){const a=i*Math.PI/3;art+=`<ellipse cx="${50+23*Math.cos(a)}" cy="${50+23*Math.sin(a)}" rx="20" ry="19"/>`;}art+=`<circle cx="50" cy="50" r="17" fill="${silhouette?fill:'#ffe6a2'}"/><circle cx="45" cy="47" r="2" fill="${line}" stroke="none"/><circle cx="55" cy="47" r="2" fill="${line}" stroke="none"/><path d="M45 55q5 5 10 0" fill="none" stroke-width="2"/>`;}
+ if(name==='note')art='<path d="M40 68V23L83 13v44M40 39l43-10" fill="none" stroke-width="9"/><ellipse cx="28" cy="73" rx="16" ry="12" transform="rotate(-20 28 73)"/><ellipse cx="71" cy="62" rx="16" ry="12" transform="rotate(-20 71 62)"/>';
+ if(name==='diamond')art='<path d="M25 18h50l17 25-42 46L8 43Z"/><path d="M8 43h84M25 18l9 25 16 46 16-46 9-25M34 43 50 18l16 25" fill="none" stroke-width="2"/>';
+ if(name==='bubble')art='<circle cx="50" cy="50" r="38" opacity=".9"/><path d="M23 54q2 20 21 23" stroke="#fff" stroke-width="3" fill="none" opacity=".5"/>';
+ if(name==='magnify')art='<path d="m63 64 24 24" fill="none" stroke="#f6ce82" stroke-width="17"/><circle cx="42" cy="42" r="30" fill="#ace5e0"/><circle cx="42" cy="42" r="21" fill="#c8f2ec" stroke-width="2"/><path d="m42 27 4 10 11 2-8 7 2 11-9-6-9 6 2-11-8-7 11-2Z" fill="#f5cc7f" stroke-width="2"/>';
+ if(name==='paw')art='<ellipse cx="50" cy="64" rx="27" ry="23" fill="#a3dce1"/><ellipse cx="20" cy="37" rx="10" ry="14" fill="#a3dce1" transform="rotate(-25 20 37)"/><ellipse cx="40" cy="23" rx="10" ry="14" fill="#a3dce1"/><ellipse cx="62" cy="23" rx="10" ry="14" fill="#a3dce1"/><ellipse cx="82" cy="37" rx="10" ry="14" fill="#a3dce1" transform="rotate(25 82 37)"/>';
+ if(name==='basket')art='<path d="M29 42Q29 7 50 7T71 42" fill="none" stroke-width="7"/><path d="M11 39h78L80 87H20Z" fill="#f1b894"/><path d="M14 51h72M17 65h66M21 78h58M30 42l5 43M50 42v43M70 42l-5 43" fill="none" stroke-width="2"/><path d="m50 46 5 10 11 2-8 7 2 11-10-5-10 5 2-11-8-7 11-2Z" fill="#ffe198" stroke-width="2"/>';
+ if(name==='tower'){for(let i=0;i<4;i++)art+=`<rect x="${12+i*9}" y="${70-i*19}" width="${76-i*18}" height="19" rx="7" fill="${['#90d5ce','#e8a4ca','#b4a3e1','#ffe09a'][i]}"/>`;}
+ if(name==='paint')art='<path d="m59 12 25 15-24 36-22-13Z" fill="#9cdacf"/><path d="m38 50 22 13-14 18-23 9 3-25Z" fill="#f4bdcf"/><path d="m46 57 8 5-15 15-10 5" fill="none" stroke="#fff0d6" stroke-width="3"/>';
+ return `<svg viewBox="0 0 100 100" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><g fill="${fill}" stroke="${line}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">${art}${['star','heart','bubble'].includes(name)?shine:''}</g></svg>`;
+}
+root.WonderArt={icon,palette};if(typeof module!=='undefined')module.exports={icon,palette};
+})(typeof window!=='undefined'?window:globalThis);
