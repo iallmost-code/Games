@@ -2,7 +2,7 @@
 // walking character with simple physics, follow camera, laptop and touch controls.
 import * as THREE from 'three';
 import { GLTFLoader } from '../lib/jsm/loaders/GLTFLoader.js';
-import { BLOCKS, ATLAS } from './blocks-data.js?v=3';
+import { BLOCKS, ATLAS } from './blocks-data.js?v=4';
 
 export { THREE };
 const IS_TOUCH = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -89,8 +89,10 @@ const FACES = [
 ];
 const AO = [0.5, 0.68, 0.84, 1];
 export class WorldMesh {
-  constructor(world, scene, atlasTex) {
+  // range: only chunks this close to the focus point (the player) are built; far ones are let go
+  constructor(world, scene, atlasTex, { range = 0 } = {}) {
     this.world = world; this.scene = scene; this.meshes = new Map();
+    this.range = range; this.fx = world.sx / 2; this.fz = world.sz / 2; this.cullT = 0;
     this.opaque = new THREE.MeshLambertMaterial({ map: atlasTex, vertexColors: true });
     this.clear = new THREE.MeshLambertMaterial({ map: atlasTex, vertexColors: true, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide });
     const A = ATLAS, C = A.tile + A.pad * 2; this.W = C * A.cols; this.H = C * A.rows; this.C = C;
@@ -99,8 +101,26 @@ export class WorldMesh {
     const A = ATLAS, col = tile % A.cols, row = Math.floor(tile / A.cols), C = this.C;
     return [(col * C + A.pad + u * A.tile) / this.W, 1 - (row * C + A.pad + (1 - v) * A.tile) / this.H];
   }
-  update(budget = 99) {
+  focus(x, z) { this.fx = x; this.fz = z; }
+  dist(cx, cz) { const c = this.world.chunk; return Math.hypot(cx * c + c / 2 - this.fx, cz * c + c / 2 - this.fz); }
+  update(budget = 99, near = Infinity) {
     const w = this.world;
+    if (this.range) {
+      if (++this.cullT > 40) { this.cullT = 0;
+        for (const [key, ms] of this.meshes) { const [cx, cz] = key.split(',').map(Number);
+          if (this.dist(cx, cz) > this.range + 40) { for (const m of ms) { this.scene.remove(m); m.geometry.dispose(); } this.meshes.delete(key); w.dirty.add(key); } } }
+      if (!w.dirty.size) return;
+      const lim = Math.min(this.range, near), list = [];
+      for (const key of w.dirty) { const [cx, cz] = key.split(',').map(Number), d = this.dist(cx, cz); if (d <= lim) list.push([d, key, cx, cz]); }
+      list.sort((a, b) => a[0] - b[0]);
+      for (const [, key, cx, cz] of list) {
+        if (budget-- <= 0) break;
+        w.dirty.delete(key);
+        if (cx < 0 || cz < 0 || cx * w.chunk >= w.sx || cz * w.chunk >= w.sz) continue;
+        this.build(cx, cz);
+      }
+      return;
+    }
     for (const key of [...w.dirty]) {
       if (budget-- <= 0) break;
       w.dirty.delete(key);
@@ -163,7 +183,7 @@ export class WorldMesh {
 export async function loadAssets() {
   const tl = new THREE.TextureLoader(), gl = new GLTFLoader();
   const [atlas, kid, star, flag] = await Promise.all([
-    tl.loadAsync('assets/atlas.webp?v=3'),
+    tl.loadAsync('assets/atlas.webp?v=4'),
     gl.loadAsync('assets/kid.glb'), gl.loadAsync('assets/star.glb'), gl.loadAsync('assets/flag.glb'),
   ]);
   atlas.colorSpace = THREE.SRGBColorSpace; atlas.magFilter = THREE.LinearFilter; atlas.minFilter = THREE.LinearMipmapLinearFilter; atlas.anisotropy = 4;
@@ -484,6 +504,7 @@ export const sound = {
       if (kind === 'oof') tone(300, 150, 0.22, 'triangle', 0.14);
       if (kind === 'hatch') { tone(600, 900, 0.1, 'triangle', 0.12); tone(900, 1350, 0.12, 'triangle', 0.12, 0.1); tone(1200, 1800, 0.2, 'sine', 0.1, 0.22); }
       if (kind === 'swoosh') tone(900, 300, 0.12, 'sine', 0.08);
+      if (kind === 'piano') { const P = [523, 587, 659, 784, 880, 1047]; let i = Math.floor(Math.random() * 3); for (let k = 0; k < 5; k++) { tone(P[i], P[i], 0.38, 'triangle', 0.12, k * 0.17); i = Math.max(0, Math.min(5, i + [-1, 1, 1, 2, -2][Math.floor(Math.random() * 5)])); } }
       if (kind === 'win') [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.22, 'triangle', 0.13, i * 0.12));
     } catch {}
   },

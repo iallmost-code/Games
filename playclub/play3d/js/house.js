@@ -1,21 +1,35 @@
 // Furniture ("props") and the big two-floor starter house for Block Builder.
-import { B } from './blocks-data.js?v=3';
+import { B } from './blocks-data.js?v=4';
 
 // size = [wide, tall, deep] in blocks. solid props fill their cells with invisible "prop" blocks.
 export const PROPS = {
+  campfire: { name: 'Campfire', size: [1, 1, 1], action: 'fire' },
+  canopy: { name: 'Canopy', size: [2, 3, 2], flat: true },
   bed: { name: 'Bed', size: [1, 1, 2], action: 'sleep' },
+  bunkbed: { name: 'Bunk bed', size: [1, 2, 2], action: 'sleep' },
   chest: { name: 'Chest', size: [1, 1, 1], action: 'store' },
   table: { name: 'Table', size: [1, 1, 1] },
   chair: { name: 'Chair', size: [1, 1, 1] },
   couch: { name: 'Couch', size: [2, 1, 1] },
-  lamp: { name: 'Lamp', size: [1, 1, 1], action: 'lamp' },
+  tv: { name: 'TV', size: [1, 1, 1], action: 'tv' },
+  piano: { name: 'Piano', size: [2, 1, 1], action: 'piano' },
+  lamp: { name: 'Lamp', size: [1, 1, 1], action: 'lamp', lightY: 1.1 },
+  streetlamp: { name: 'Street lamp', size: [1, 3, 1], action: 'lamp', lightY: 2.7 },
   bookshelf: { name: 'Bookshelf', size: [1, 2, 1] },
   stove: { name: 'Stove', size: [1, 1, 1], action: 'cook' },
   fridge: { name: 'Fridge', size: [1, 2, 1], action: 'store' },
+  bathtub: { name: 'Bathtub', size: [2, 1, 1] },
   flowerpot: { name: 'Flower pot', size: [1, 1, 1] },
+  plant: { name: 'Little tree', size: [1, 2, 1] },
   door: { name: 'Door', size: [1, 2, 1], action: 'door' },
   rug: { name: 'Rug', size: [2, 1, 2], flat: true },
-  campfire: { name: 'Campfire', size: [1, 1, 1], action: 'fire' },
+  fence: { name: 'Fence', size: [1, 1, 1] },
+  bench: { name: 'Bench', size: [2, 1, 1] },
+  doghouse: { name: 'Dog house', size: [1, 1, 1] },
+  petbed: { name: 'Pet bed', size: [1, 1, 1], flat: true },
+  snowman: { name: 'Snowman', size: [1, 2, 1] },
+  xmastree: { name: 'Holiday tree', size: [1, 2, 1], action: 'lamp', lightY: 1.4 },
+  present: { name: 'Present', size: [1, 1, 1], action: 'gift' },
   fireplace: { name: 'Fireplace', size: [1, 2, 1], action: 'fire' },
 };
 export const PROP_KEYS = Object.keys(PROPS);

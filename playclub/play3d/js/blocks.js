@@ -1,13 +1,16 @@
 // Block Builder: walk around a little block island and build anything.
-import { VoxelWorld, WorldMesh, stepCharacter, OUTFITS, savedOutfit, THREE, loadModels, tint, poof } from './engine.js?v=4';
-import { B, BLOCKS, BUILDABLE, SPECIAL } from './blocks-data.js?v=3';
-import { applyBiomes, carveCaves, findVillageSpot, buildVillage, builtMap } from './outdoors.js?v=1';
-import { createLife, HORSE_NAMES } from './life.js?v=1';
-import { PETS, PET_MODELS, petModel, petPortrait, PetTrain } from './pets.js?v=3';
-import { PROPS, PROP_KEYS, BED_COLORS, axes, propCells, buildBigHouse } from './house.js?v=2';
+import { VoxelWorld, WorldMesh, stepCharacter, OUTFITS, savedOutfit, THREE, loadModels, tint, poof } from './engine.js?v=5';
+import { B, BLOCKS, BUILDABLE, SPECIAL } from './blocks-data.js?v=4';
+import { applyBiomes, carveCaves, findVillageSpot, buildVillage, builtMap } from './outdoors.js?v=2';
+import { createLife, HORSE_NAMES } from './life.js?v=2';
+import { PETS, PET_MODELS, petModel, petPortrait, PetTrain } from './pets.js?v=4';
+import { PROPS, PROP_KEYS, BED_COLORS, axes, propCells, buildBigHouse } from './house.js?v=3';
 
-// v2: a much bigger world. v1 islands (48x30x48) are moved into the middle of a new big world.
-const SX = 128, SY = 32, SZ = 128, WATER = 8, KEY = 'playclub.blocks.world.v2', OLD_KEY = 'playclub.blocks.world.v1', OLD = [48, 30, 48];
+// v3: a 256 x 256 world. v2 worlds (128 x 128) are kept as they were in the middle of the new land,
+// and v1 islands (48x30x48) are moved into the middle of a new world.
+const SX = 256, SY = 32, SZ = 256, WATER = 8, KEY = 'playclub.blocks.world.v3', V2_KEY = 'playclub.blocks.world.v2', V2 = 128, OLD_KEY = 'playclub.blocks.world.v1', OLD = [48, 30, 48];
+const SHIFT = (SX - V2) / 2, KEEP_R = 44; // a v2 world keeps everything within KEEP_R of its middle (and all builds), then blends into the new land
+const VIEW = 100; // only the land this close is drawn; the fog hides the rest
 const PROPS_KEY = 'playclub.blocks.props', TIME_KEY = 'playclub.blocks.time', ORE_KEY = 'playclub.blocks.ores';
 const VILLAGE_KEY = 'playclub.blocks.village', ADV_KEY = 'playclub.blocks.outdoors', UNLOCK_KEY = 'playclub.blocks.unlocks', HORSES_KEY = 'playclub.blocks.horses';
 const MOBS_KEY = 'playclub.blocks.grumps', BONKS_KEY = 'playclub.blocks.bonks', HOME_KEY = 'playclub.blocks.home', CROPS_KEY = 'playclub.blocks.crops', BASKET_KEY = 'playclub.blocks.basket', PETS_KEY = 'playclub.blocks.pets';
@@ -22,7 +25,7 @@ function valueNoise(seed) {
     const a = h(xi, zi), b = h(xi + 1, zi), c = h(xi, zi + 1), d = h(xi + 1, zi + 1);
     return a + (b - a) * xf + (c - a) * zf + (a - b - c + d) * xf * zf; };
 }
-function generate(w, seed) {
+function generate(w, seed, blend) {
   w.data.fill(0);
   const n1 = valueNoise(seed), n2 = valueNoise(seed + 7), n3 = valueNoise(seed + 13), r = rng(seed + 99);
   const heights = new Int16Array(SX * SZ);
@@ -30,6 +33,9 @@ function generate(w, seed) {
     const dx = (x - SX / 2) / (SX / 2), dz = (z - SZ / 2) / (SZ / 2), edge = Math.max(0, Math.hypot(dx, dz) - 0.68);
     const hills = n3(x / 26, z / 26);
     let h = 9 + n1(x / 11, z / 11) * 5 + n2(x / 4.5, z / 4.5) * 2 + Math.max(0, hills - 0.55) * 26 - edge * 22;
+    const b = blend && blend(x, z);
+    if (b && b.t <= 0) { heights[z * SX + x] = -1; continue; } // the old world goes here
+    if (b) h = b.h + (h - b.h) * b.t;
     h = Math.max(2, Math.min(SY - 9, Math.round(h))); heights[z * SX + x] = h;
     for (let y = 0; y <= h; y++) {
       let id = y < h - 3 ? B.stone : y < h ? B.dirt : B.grass;
@@ -41,9 +47,11 @@ function generate(w, seed) {
     for (let y = h + 1; y <= WATER; y++) w.set(x, y, z, B.water);
   }
   // trees
-  for (let k = 0; k < 230; k++) {
+  const area = (SX * SZ) / (128 * 128);
+  for (let k = 0; k < 230 * area; k++) {
     const x = 3 + Math.floor(r() * (SX - 6)), z = 3 + Math.floor(r() * (SZ - 6)), h = heights[z * SX + x];
     if (h <= WATER + 1 || h >= 18 || Math.hypot(x - SX / 2, z - SZ / 2) < 6) continue;
+    if (blend && blend(x, z)) continue;
     const t = 3 + Math.floor(r() * 2);
     for (let y = 1; y <= t; y++) w.set(x, h + y, z, B.log);
     for (let y = t - 1; y <= t + 2; y++) { const rad = y > t ? 1 : 2;
@@ -51,7 +59,8 @@ function generate(w, seed) {
         if (Math.abs(dx) + Math.abs(dz) <= rad + 1 && !w.get(x + dx, h + y, z + dz)) w.set(x + dx, h + y, z + dz, B.leaves); }
   }
   // clouds
-  for (let k = 0; k < 26; k++) { const x = Math.floor(r() * (SX - 8)), z = Math.floor(r() * (SZ - 8)), y = SY - 4 + Math.floor(r() * 2);
+  for (let k = 0; k < 26 * area; k++) { const x = Math.floor(r() * (SX - 8)), z = Math.floor(r() * (SZ - 8)), y = SY - 4 + Math.floor(r() * 2);
+    if (blend && (blend(x, z) || blend(x + 6, z + 4))) continue;
     w.fill(x, y, z, x + 3 + Math.floor(r() * 5), y, z + 2 + Math.floor(r() * 4), B.cloud); }
   w.markAllDirty();
 }
@@ -63,6 +72,47 @@ function bringOver(w, oldB64) {
     for (let y = 0; y < SY; y++) w.set(x0 + x, y, z0 + z, y < oy ? old.get(x, y, z) : 0);
   }
   w.markAllDirty();
+}
+
+// Bring a 128 x 128 world into the middle of a new 256 x 256 one. Everything near its middle and
+// everything the kids built stays exactly as it was; the old coast blends into the new land around it.
+function growFromV2(w, oldB64, seed, village) {
+  const keepR = KEEP_R, blendR = KEEP_R + 16;
+  const o = new VoxelWorld(V2, SY, V2); o.load(oldB64);
+  const built = builtMap(o, SY - 5), C = V2 / 2;
+  const tops = new Int16Array(V2 * V2);
+  for (let z = 0; z < V2; z++) for (let x = 0; x < V2; x++) {
+    let t = 2; for (let y = SY - 6; y >= 0; y--) { const id = o.get(x, y, z); if (id && BLOCKS[id].solid && id !== B.leaves && id !== B.log && id !== B.cloud) { t = y; break; } }
+    // the old world sloped down into the sea near its edges; blend from the land as it was before that slope
+    const dip = Math.max(0, Math.hypot((x - C) / C, (z - C) / C) - 0.68) * 22;
+    tops[z * V2 + x] = t + dip;
+  }
+  const inVillage = (ox, oz) => village && Math.hypot(ox + 0.5 - village.x, oz + 0.5 - village.z) < (village.r || 12) + 3;
+  const blend = (x, z) => {
+    const ox = x - SHIFT, oz = z - SHIFT, d = Math.hypot(ox + 0.5 - C, oz + 0.5 - C);
+    const inside = ox >= 0 && oz >= 0 && ox < V2 && oz < V2;
+    if (inside && (built[oz * V2 + ox] || d <= keepR || inVillage(ox, oz))) return { t: 0 };
+    if (d >= blendR) return null;
+    const k = Math.max(0.05, (d - keepR) / (blendR - keepR)), cx = Math.max(0, Math.min(V2 - 1, ox)), cz = Math.max(0, Math.min(V2 - 1, oz));
+    return { t: k * k * (3 - 2 * k), h: tops[cz * V2 + cx] };
+  };
+  generate(w, seed, blend);
+  for (let oz = 0; oz < V2; oz++) for (let ox = 0; ox < V2; ox++) {
+    const b = blend(ox + SHIFT, oz + SHIFT); if (!b || b.t > 0) continue;
+    for (let y = 0; y < SY; y++) w.set(ox + SHIFT, y, oz + SHIFT, o.get(ox, y, oz));
+  }
+  w.markAllDirty();
+  // where the old world is (no new snow or sand there, and no new caves under builds)
+  return (x, z) => { const b = blend(x, z); return !!b && (b.t < 1); };
+}
+// every saved spot moves with the world
+function shiftSaved(d, home, crops, props, village, horses) {
+  const xz = o => { if (!o) return; if (o.x != null) o.x += d; if (o.z != null) o.z += d; if (o.cx != null) o.cx += d; if (o.cz != null) o.cz += d; if (o.ax != null) o.ax += d; if (o.az != null) o.az += d; };
+  const box = a => Array.isArray(a) ? a.map(v => v + d) : a;
+  if (home) { xz(home); xz(home.bed); home.pen = box(home.pen); home.farm = box(home.farm); }
+  crops.forEach(xz); props.forEach(xz);
+  if (village) { xz(village); village.paddock = box(village.paddock); }
+  for (const h of horses) { xz(h); h.pen = box(h.pen); }
 }
 
 // A ready-made home: a little house, a fenced farm with crops planted, and an animal pen.
@@ -109,14 +159,15 @@ function buildHome(w, cx, cz) {
 }
 // Snowy and desert lands, caves with ore, the village with its horses, and a campfire in the yard.
 // fresh = a brand new world; otherwise only untouched natural ground changes.
-function growOutdoors(w, seed, home, fresh) {
+function growOutdoors(w, seed, home, fresh, more = 1) {
   const opts = { water: WATER, cloudY: SY - 5 };
   const hx = home ? (home.cx ?? Math.floor(home.x)) : SX / 2, hz = home ? (home.cz ?? Math.round(home.z + 1.5)) : SZ / 2;
   const homeArea = (x, z) => x > hx - 21 && x < hx + 21 && z > hz - 12 && z < hz + 25;
   const built = fresh ? null : builtMap(w, SY - 5);
   const skip = (x, z) => homeArea(x, z) || !!(built && built[z * SX + x]);
   applyBiomes(w, seed, { ...opts, skip });
-  carveCaves(w, seed, { ...opts, skip });
+  const area = (w.sx * w.sz) / (128 * 128);
+  carveCaves(w, seed, { ...opts, skip, closed: Math.round(14 * area * more), open: Math.round(7 * area * more) });
   const out = { village: null, crops: [], props: [], horses: [] };
   const spot = findVillageSpot(w, { x: hx + 0.5, z: hz }, { ...opts, built });
   if (spot) {
@@ -141,7 +192,7 @@ export async function createGame(ctx) {
   const { stage, assets, player, cam, toast, sound, $, input } = ctx;
   const models = await loadModels(['villager', 'horse', 'grump', 'crop_sprout', 'crop_grow', 'crop_carrot', 'crop_pumpkin', 'crop_berry', 'cow', 'sheep', 'fish', ...PROP_KEYS, ...PET_MODELS]);
   const world = new VoxelWorld(SX, SY, SZ, { edgeSolid: true });
-  const mesh = new WorldMesh(world, stage.scene, assets.atlas);
+  const mesh = new WorldMesh(world, stage.scene, assets.atlas, { range: VIEW });
   let ok = false, moved = false;
   try { const saved = localStorage.getItem(KEY); if (saved) { world.load(saved); ok = true; } } catch { ok = false; }
   let home = null, crops = [], props = [], village = null;
@@ -158,6 +209,30 @@ export async function createGame(ctx) {
     village = extra.village; crops.push(...extra.crops); props.push(...extra.props);
     localStorage.setItem(VILLAGE_KEY, JSON.stringify(village)); localStorage.setItem(HORSES_KEY, JSON.stringify(extra.horses)); localStorage.setItem(ADV_KEY, '1');
     localStorage.setItem(HOME_KEY, JSON.stringify(home)); localStorage.setItem(CROPS_KEY, JSON.stringify(crops)); localStorage.setItem(PROPS_KEY, JSON.stringify(props));
+  }
+  // a 128 x 128 world from before: keep it in the middle of the bigger land
+  if (!ok) {
+    let v2 = null; try { v2 = localStorage.getItem(V2_KEY); } catch {}
+    if (v2) try {
+      let horses = []; try { horses = JSON.parse(localStorage.getItem(HORSES_KEY)) || []; } catch {}
+      const seed = (Date.now() & 0xffff) + 5, oldZone = growFromV2(world, v2, seed, village);
+      shiftSaved(SHIFT, home, crops, props, village, horses);
+      if (localStorage.getItem(ADV_KEY)) {
+        const opts = { water: WATER, cloudY: SY - 5 };
+        const hx = home ? home.cx ?? Math.floor(home.x) : SX / 2, hz = home ? home.cz ?? Math.round(home.z + 1.5) : SZ / 2;
+        const homeArea = (x, z) => x > hx - 21 && x < hx + 21 && z > hz - 12 && z < hz + 25;
+        // the new land gets its snowy and sandy parts and lots of caves
+        applyBiomes(world, seed, { ...opts, skip: oldZone });
+        carveCaves(world, seed, { ...opts, skip: oldZone, closed: 44, open: 22 });
+        // and a few new caves pop up in the old land too, away from the house and anything built
+        const built = builtMap(world, SY - 5);
+        carveCaves(world, seed + 11, { ...opts, skip: (x, z) => !oldZone(x, z) || !!built[z * SX + x] || homeArea(x, z), closed: 5, open: 4 });
+        world.markAllDirty();
+      }
+      localStorage.setItem(HOME_KEY, JSON.stringify(home)); localStorage.setItem(CROPS_KEY, JSON.stringify(crops)); localStorage.setItem(PROPS_KEY, JSON.stringify(props));
+      localStorage.setItem(VILLAGE_KEY, JSON.stringify(village)); localStorage.setItem(HORSES_KEY, JSON.stringify(horses));
+      ok = true; moved = true;
+    } catch (e) { console.warn('could not bring the old world over', e); ok = false; }
   }
   if (!ok) {
     let old = null; try { old = localStorage.getItem(OLD_KEY); } catch {}
@@ -178,20 +253,25 @@ export async function createGame(ctx) {
     moved = true;
   }
   const saveUnlocks = () => { try { localStorage.setItem(UNLOCK_KEY, JSON.stringify(unlocked)); } catch {} };
-  mesh.update(999);
   const spawn = () => { const x = home ? home.x : SX / 2 + 0.5, z = home ? home.z : SZ / 2 + 0.5; player.pos.set(x, topAt(world, Math.floor(x), Math.floor(z)) + 0.01, z); player.vel.set(0, 0, 0); };
   spawn(); cam.yaw = Math.PI; cam.target.copy(player.pos);
+  mesh.focus(player.pos.x, player.pos.z); mesh.update(999, 72);
+  stage.scene.fog.near = 34; stage.scene.fog.far = 98;
   $('title').textContent = 'Block Builder';
 
   // ---- saving
   let saveTimer = 0;
   const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => {
-    try { localStorage.setItem(KEY, world.serialize()); localStorage.setItem(TIME_KEY, dayT.toFixed(4)); } catch { toast('This device is out of room to save.'); } }, 700); };
+    const data = world.serialize();
+    try { localStorage.setItem(KEY, data); }
+    catch { // make room: the copy of the smaller world from before is not needed any more
+      try { localStorage.removeItem(V2_KEY); localStorage.removeItem(OLD_KEY); localStorage.setItem(KEY, data); } catch { toast('This device is out of room to save.'); } }
+    try { localStorage.setItem(TIME_KEY, dayT.toFixed(4)); } catch {} }, 700); };
 
   if (moved || !ok) save();
 
   // ---- tools: build / break + hotbar
-  let mode = 'build', slots = ['seeds', 'grass', 'planks', 'p:bed', 'p:chest', 'rod'], sel = 0;
+  let mode = 'build', slots = ['seeds', 'planks', 'p:campfire', 'grass', 'p:bed', 'p:chest', 'rod'], sel = 0;
   const slotName = k => k === 'seeds' ? 'Seeds' : k === 'rod' ? 'Fishing rod' : k.startsWith('p:') ? PROPS[k.slice(2)].name : BLOCKS[B[k]].name + ' block';
   const slotIcon = k => k === 'rod' ? 'p_rod' : k.startsWith('p:') ? 'p_' + k.slice(2) : k;
   const tools = $('tools');
@@ -404,7 +484,7 @@ export async function createGame(ctx) {
     m.position.set(p.x + 0.5 + rx * (w - 1) / 2 - fx * (dep - 1) / 2, p.y, p.z + 0.5 + rz * (w - 1) / 2 - fz * (dep - 1) / 2);
     m.rotation.y = Math.atan2(fx, fz);
     if (p.k === 'door' && p.open) { m.rotation.y += Math.PI / 2; m.position.x += -rx * 0.42 - fx * 0.42; m.position.z += -rz * 0.42 - fz * 0.42; }
-    if (p.k === 'lamp') m.traverse(o => { if (o.isMesh && o.material.name === 'shade') o.material.emissiveIntensity = p.off ? 0 : 1; });
+    if (d.action === 'lamp' || d.action === 'tv') m.traverse(o => { if (o.isMesh && o.material.emissive && o.material.emissive.getHex()) { o.material.emissiveIntensity = p.off ? 0 : 1; if (p.k === 'tv') m.userData.screen = o.material; } });
     m.userData.prop = p; return m;
   }
   function showProp(p) { const old = propObjs.get(p); if (old) stage.scene.remove(old); const m = propMesh(p); stage.scene.add(m); propObjs.set(p, m); }
@@ -436,7 +516,13 @@ export async function createGame(ctx) {
   function propAction(p) {
     const a = PROPS[p.k].action;
     if (a === 'door') { p.open = !p.open; setCells(p, true); showProp(p); sound.play('swoosh'); mesh.update(); saveProps(); save(); }
-    else if (a === 'lamp') { p.off = !p.off; showProp(p); sound.play('place'); saveProps(); }
+    else if (a === 'lamp' || a === 'tv') { p.off = !p.off; showProp(p); sound.play('place'); saveProps(); if (a === 'tv' && !p.off) toast('📺 Cartoon time!', 1100); }
+    else if (a === 'piano') { sound.play('piano'); const m = propObjs.get(p); if (m) { m.scale.setScalar(1.04); setTimeout(() => m.scale.setScalar(1), 160); } }
+    else if (a === 'gift') {
+      const prize = ['cookie', 'cake', 'apple', 'gem', 'bread', 'gold'][Math.floor(Math.random() * 6)];
+      removeProp(p); addItem(prize); mesh.update(); save(); sound.play('hatch'); poof(stage.scene, new THREE.Vector3(p.x + 0.5, p.y + 0.5, p.z + 0.5), 0xffd84d);
+      toast(`🎁 A present! You got ${ITEMS[prize][0]} ${ITEMS[prize][1]}.`, 1900);
+    }
     else if (a === 'store') storePanel(p);
     else if (a === 'cook') cookPanel();
     else if (a === 'sleep') sleep(p);
@@ -529,8 +615,8 @@ export async function createGame(ctx) {
     const m = 0.035 + 0.965 * L * L; stage.dome.material.color.setRGB(m * 0.8, m * 0.95, Math.min(1, m * 1.9));
     stars.material.opacity = Math.max(0, 1 - L * 1.6);
     if ((lampT -= dt) <= 0) { lampT = 0.5;
-      const lit = props.filter(p => p.k === 'lamp' && !p.off).map(p => ({ p, d: Math.hypot(p.x - player.pos.x, p.z - player.pos.z) })).sort((a, b) => a.d - b.d).slice(0, 4);
-      lampLights.forEach((l, i) => { const q = lit[i]; if (q) { l.position.set(q.p.x + 0.5, q.p.y + 1.1, q.p.z + 0.5); l.userData.on = true; } else l.userData.on = false; });
+      const lit = props.filter(p => PROPS[p.k] && PROPS[p.k].action === 'lamp' && !p.off).map(p => ({ p, d: Math.hypot(p.x - player.pos.x, p.z - player.pos.z) })).sort((a, b) => a.d - b.d).slice(0, 4);
+      lampLights.forEach((l, i) => { const q = lit[i]; if (q) { l.position.set(q.p.x + 0.5, q.p.y + (PROPS[q.p.k].lightY || 1.1), q.p.z + 0.5); l.userData.on = true; } else l.userData.on = false; });
     }
     lampLights.forEach(l => { l.intensity = l.userData.on ? (1 - L) * 6 : 0; });
     if (life) life.tintSky(hemi, stage.scene.fog, stage.dome);
@@ -612,7 +698,10 @@ export async function createGame(ctx) {
     poof(stage.scene, from, 0xbfe8ff, 10); sound.play('bounce'); endFishing();
     const t0 = performance.now(); const fly = () => { const t = (performance.now() - t0) / 1000; const k = Math.min(1, t / 0.7), to = player.pos.clone().add(new THREE.Vector3(0, 1.2, 0));
       fish.position.lerpVectors(from, to, k); fish.position.y += Math.sin(k * Math.PI) * 2.2; fish.rotation.x += 0.3;
-      if (k < 1) requestAnimationFrame(fly); else { stage.scene.remove(fish); addItem('fish'); sound.play('coin'); toast('You caught a fish! 🐟', 1400); } };
+      if (k < 1) requestAnimationFrame(fly); else { stage.scene.remove(fish); const roll = Math.random();
+        if (roll < 0.08) { addItem('gem'); sound.play('win'); toast('Treasure! You fished up a 💎 gem!', 1800); }
+        else if (roll < 0.14) { addItem('gold'); sound.play('win'); toast('Treasure! You fished up 🪙 gold!', 1800); }
+        else { addItem('fish'); sound.play('coin'); toast(`You caught ${['a fish', 'a big fish', 'a rainbow fish', 'a silly fish', 'a sparkly fish', 'a tiny fish'][Math.floor(Math.random() * 6)]}! 🐟`, 1400); } } };
     requestAnimationFrame(fly);
   }
 
@@ -736,7 +825,7 @@ export async function createGame(ctx) {
     p.querySelector('[data-go]').onclick = () => { p.hidden = true; ctx.paused = false; sound.play('check'); toast(input.touch ? 'Tap the ground to build. Tap a Grump to bonk it!' : 'Click the ground to build. Click a Grump to bonk it!', 2600); };
     p.querySelector('[data-new]').onclick = () => {
       const c = p.querySelector('[data-new]');
-      if (c.dataset.sure) { life.getOff(); newWorld(null); mesh.update(999); loadProps(); resetFarm(); life.reset(); spawn(); save(); saveUnlocks(); p.hidden = true; ctx.paused = false; toast('A brand new world!'); clearGrumps(); }
+      if (c.dataset.sure) { life.getOff(); newWorld(null); loadProps(); resetFarm(); life.reset(); spawn(); mesh.focus(player.pos.x, player.pos.z); mesh.update(999, 72); save(); saveUnlocks(); p.hidden = true; ctx.paused = false; toast('A brand new world!'); clearGrumps(); }
       else { c.dataset.sure = '1'; c.textContent = 'Sure? Tap again'; }
     };
   }
@@ -756,9 +845,9 @@ export async function createGame(ctx) {
   };
   return {
     afterAnimate() { life.afterAnimate(); }, get life() { return life; }, travelPanel, get village() { return village; }, get unlocked() { return unlocked; },
-    world, onTap, get props() { return props; }, propAction, upgradeHouse, castLine, get fishing() { return !!fishing; }, get dayT() { return dayT; }, set dayT(v) { dayT = v; }, cookPanel, bagPanel, get crops() { return crops; }, get home() { return home; }, get basket() { return basket; }, tapCrop, get pets() { return train.list.length; }, get animals() { return animals.length; }, get grumps() { return grumps; }, bonk, spawnGrump, get hearts() { return hearts; }, get bonks() { return bonks; },
+    world, onTap, get props() { return props; }, propAction, placeProp, mesh, upgradeHouse, castLine, get fishing() { return !!fishing; }, get dayT() { return dayT; }, set dayT(v) { dayT = v; }, cookPanel, bagPanel, get crops() { return crops; }, get home() { return home; }, get basket() { return basket; }, tapCrop, get pets() { return train.list.length; }, get animals() { return animals.length; }, get grumps() { return grumps; }, bonk, spawnGrump, get hearts() { return hearts; }, get bonks() { return bonks; },
     update(dt, now) {
-      mesh.update(4);
+      mesh.focus(player.pos.x, player.pos.z); mesh.update(4);
       if (ctx.paused) return;
       const i = input.read(), v = cam.moveVector(i.x, i.y), mv = ctx.bot ? ctx.bot() : { x: v.x, z: v.z, jump: i.jump };
       if (life.riding) { mv.x *= 1.9; mv.z *= 1.9; }
@@ -766,6 +855,7 @@ export async function createGame(ctx) {
       updateGrumps(dt, now);
       updateAnimals(dt); train.update(dt, player); updateSky(dt); updateFishing(dt); life.update(dt, now);
       if ((farmT += dt) > 1) { farmT = 0; crops.forEach(showCrop); }
+      for (const m of propObjs.values()) if (m.userData.screen && !m.userData.prop.off) m.userData.screen.emissive.setHSL((now * 0.15 + Math.sin(now * 2.3) * 0.05) % 1, 0.75, 0.55);
       // ripe crops wiggle, and walking over one picks it
       for (const o of cropObjs) if (o.stage === 2) {
         o.m.scale.setScalar(1 + Math.abs(Math.sin(now * 3 + o.ref.x)) * 0.08);

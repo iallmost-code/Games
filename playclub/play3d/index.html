@@ -25,5 +25,5 @@
   <div id="loading">Loading the world…</div>
 </main>
 <script>window.p3dFail=function(msg,detail){var l=document.getElementById("loading");if(!l)return;l.innerHTML="";var d=document.createElement("div");d.className="fail";var p=document.createElement("p");p.textContent=msg;d.appendChild(p);if(detail){var s=document.createElement("small");s.textContent=detail;d.appendChild(s);}var b=document.createElement("button");b.type="button";b.textContent="Try again";b.onclick=function(){location.reload()};d.appendChild(b);var h=document.createElement("button");h.type="button";h.className="soft";h.textContent="Back to Play Club";h.onclick=function(){if(window.p3dHome)window.p3dHome();else location.href="../index.html?go=adventure"};d.appendChild(h);l.appendChild(d);};setTimeout(function(){if(document.getElementById("loading")&&!window.p3dStarted)window.p3dFail("The world is taking a long time to load.","Check the internet connection, then try again.")},30000);</script>
-<script type="module" src="js/main.js?v=6"></script>
+<script type="module" src="js/main.js?v=7"></script>
 </body></html>

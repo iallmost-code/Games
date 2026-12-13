@@ -1,7 +1,7 @@
 // Pet Care: feed, bathe, dress up and play with the pets you hatched in Egg Hunt.
 // Everything is a big button or a tap on the pet. Nothing bad ever happens to a pet.
-import { THREE, loadModels, tint, poof } from './engine.js?v=4';
-import { PETS, PET_MODELS, petModel, petPortrait } from './pets.js?v=3';
+import { THREE, loadModels, tint, poof } from './engine.js?v=5';
+import { PETS, PET_MODELS, petModel, petPortrait } from './pets.js?v=4';
 
 const BOOK_KEY = 'playclub.eggs.pets', CARE_KEY = 'playclub.care.v1';
 const ACCS = [

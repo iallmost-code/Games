@@ -1,7 +1,8 @@
 // Block types. Tile names match the Blender-rendered atlas (assets/atlas.webp).
 export const TILES = ['grass_top', 'grass_side', 'dirt', 'stone', 'sand', 'planks', 'log_side', 'log_top', 'leaves', 'glass', 'brick', 'water', 'pink', 'purple', 'sky', 'yellow', 'white', 'orange', 'mint', 'red', 'lava', 'bounce', 'checkpoint', 'finish', 'snow', 'dark', 'gold', 'cloud', 'gemore',
-  'snow_side', 'ice', 'cactus_side', 'cactus_top', 'coalore', 'ironore', 'goldore', 'sandstone', 'cobble', 'hay', 'crystal', 'lantern', 'iron'];
-export const ATLAS = { cols: 8, rows: 6, tile: 128, pad: 8 };
+  'snow_side', 'ice', 'cactus_side', 'cactus_top', 'coalore', 'ironore', 'goldore', 'sandstone', 'cobble', 'hay', 'crystal', 'lantern', 'iron',
+  'stonebrick', 'mossybrick', 'darkplanks', 'birchplanks', 'shingle', 'quartz', 'rainbow', 'candy', 'melon_side', 'melon_top', 'jack_face', 'pumpkin_top', 'pinkglass', 'blueglass', 'green', 'blue', 'floortile'];
+export const ATLAS = { cols: 8, rows: 8, tile: 128, pad: 8 };
 const T = n => TILES.indexOf(n);
 
 // faces: [top, side, bottom]
@@ -48,6 +49,21 @@ const defs = [
   { name: 'Crystal', key: 'crystal', faces: ['crystal'], glow: true },
   { name: 'Lantern', key: 'lantern', faces: ['lantern'], glow: true },
   { name: 'Iron', key: 'iron', faces: ['iron'] },
+  { name: 'Stone bricks', key: 'stonebrick', faces: ['stonebrick'] },
+  { name: 'Mossy bricks', key: 'mossybrick', faces: ['mossybrick'] },
+  { name: 'Dark planks', key: 'darkplanks', faces: ['darkplanks'] },
+  { name: 'Light planks', key: 'birchplanks', faces: ['birchplanks'] },
+  { name: 'Roof tiles', key: 'shingle', faces: ['shingle'] },
+  { name: 'Marble', key: 'quartz', faces: ['quartz'] },
+  { name: 'Rainbow', key: 'rainbow', faces: ['rainbow'] },
+  { name: 'Candy cane', key: 'candy', faces: ['candy'] },
+  { name: 'Melon', key: 'melon', faces: ['melon_top', 'melon_side', 'melon_top'] },
+  { name: 'Pumpkin lantern', key: 'jack', faces: ['pumpkin_top', 'jack_face', 'pumpkin_top'], glow: true },
+  { name: 'Pink glass', key: 'pinkglass', faces: ['pinkglass'], see: true },
+  { name: 'Blue glass', key: 'blueglass', faces: ['blueglass'], see: true },
+  { name: 'Green', key: 'green', faces: ['green'] },
+  { name: 'Blue', key: 'blue', faces: ['blue'] },
+  { name: 'Floor tiles', key: 'floortile', faces: ['floortile'] },
 ];
 export const B = {};
 export const BLOCKS = defs.map((d, id) => {
@@ -58,7 +74,8 @@ export const BLOCKS = defs.map((d, id) => {
   return out;
 });
 // Blocks the builder offers, in hotbar order (icons rendered in Blender).
-export const BUILDABLE = ['grass', 'dirt', 'stone', 'planks', 'log', 'leaves', 'glass', 'brick', 'sand', 'pink', 'purple', 'sky', 'yellow', 'white', 'orange', 'mint', 'red', 'snow', 'dark', 'gold', 'snowgrass', 'ice', 'cactus', 'sandstone', 'cobble', 'hay'];
+export const BUILDABLE = ['grass', 'dirt', 'stone', 'planks', 'log', 'leaves', 'glass', 'brick', 'sand', 'pink', 'purple', 'sky', 'yellow', 'white', 'orange', 'mint', 'red', 'snow', 'dark', 'gold', 'snowgrass', 'ice', 'cactus', 'sandstone', 'cobble', 'hay',
+  'stonebrick', 'mossybrick', 'darkplanks', 'birchplanks', 'shingle', 'quartz', 'floortile', 'pinkglass', 'blueglass', 'green', 'blue', 'rainbow', 'candy', 'melon', 'jack', 'bounce'];
 // Blocks you get by trading with the villagers
 export const SPECIAL = ['crystal', 'lantern', 'iron'];
 // Blocks that come with the world (not built by the kids)
