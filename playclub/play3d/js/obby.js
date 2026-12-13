@@ -1,6 +1,6 @@
 // Sky Run: three obstacle courses made of blocks. Jump from platform to
 // platform, grab the stars, touch the checkpoints and reach the finish.
-import { VoxelWorld, WorldMesh, stepCharacter, OUTFITS, savedOutfit, THREE } from './engine.js';
+import { VoxelWorld, WorldMesh, stepCharacter, OUTFITS, savedOutfit, THREE } from './engine.js?v=2';
 import { B, TILES, ATLAS } from './blocks-data.js';
 
 const SAVE = 'playclub.obby.v1';

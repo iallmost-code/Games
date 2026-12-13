@@ -1,7 +1,9 @@
-import { THREE, makeStage, loadAssets, Character, FollowCam, Input, sound, savedOutfit, placeShadow, IS_TOUCH } from './engine.js';
+import { THREE, makeStage, loadAssets, Character, FollowCam, Input, sound, savedOutfit, placeShadow, IS_TOUCH } from './engine.js?v=2';
 
 const params = new URLSearchParams(location.search);
-const which = params.get('game') === 'obby' ? 'obby' : 'blocks';
+const GAMES = { blocks: './blocks.js?v=4', obby: './obby.js?v=2', dash: './dash.js?v=1', eggs: './eggs.js?v=2' };
+const which = GAMES[params.get('game')] ? params.get('game') : 'blocks';
+document.body.dataset.game = which;
 if (IS_TOUCH) document.body.classList.add('touch');
 const $ = id => document.getElementById(id);
 
@@ -30,16 +32,18 @@ async function boot() {
   const ctx = { THREE, stage, assets, player, cam, toast, sound, $, paused: true, plats: [] };
   const input = new Input(stage.renderer.domElement, { knob: $('knob'), jump: $('jump') }, cam, { onTap: (x, y, b) => game.onTap && game.onTap(x, y, b) });
   ctx.input = input;
-  const mod = which === 'obby' ? await import('./obby.js?v=2') : await import('./blocks.js?v=3');
-  const game = mod.createGame(ctx);
+  const mod = await import(GAMES[which]);
+  const game = await mod.createGame(ctx);
   $('loading').remove();
   let last = performance.now();
   const frame = now => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     game.update(dt, now / 1000);
-    if (!ctx.paused) placeShadow(player, game.world, ctx.plats);
-    player.animate(dt);
-    cam.update(player, game.world, dt, now / 1000);
+    if (!game.ownCamera) {
+      if (!ctx.paused) placeShadow(player, game.world, ctx.plats);
+      player.animate(dt);
+      cam.update(player, game.world, dt, now / 1000);
+    }
     stage.dome.position.copy(stage.camera.position);
     stage.renderer.render(stage.scene, stage.camera);
     requestAnimationFrame(frame);
