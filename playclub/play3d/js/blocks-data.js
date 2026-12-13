@@ -1,6 +1,7 @@
 // Block types. Tile names match the Blender-rendered atlas (assets/atlas.webp).
-export const TILES = ['grass_top', 'grass_side', 'dirt', 'stone', 'sand', 'planks', 'log_side', 'log_top', 'leaves', 'glass', 'brick', 'water', 'pink', 'purple', 'sky', 'yellow', 'white', 'orange', 'mint', 'red', 'lava', 'bounce', 'checkpoint', 'finish', 'snow', 'dark', 'gold', 'cloud', 'gemore'];
-export const ATLAS = { cols: 8, rows: 4, tile: 128, pad: 8 };
+export const TILES = ['grass_top', 'grass_side', 'dirt', 'stone', 'sand', 'planks', 'log_side', 'log_top', 'leaves', 'glass', 'brick', 'water', 'pink', 'purple', 'sky', 'yellow', 'white', 'orange', 'mint', 'red', 'lava', 'bounce', 'checkpoint', 'finish', 'snow', 'dark', 'gold', 'cloud', 'gemore',
+  'snow_side', 'ice', 'cactus_side', 'cactus_top', 'coalore', 'ironore', 'goldore', 'sandstone', 'cobble', 'hay', 'crystal', 'lantern', 'iron'];
+export const ATLAS = { cols: 8, rows: 6, tile: 128, pad: 8 };
 const T = n => TILES.indexOf(n);
 
 // faces: [top, side, bottom]
@@ -35,6 +36,18 @@ const defs = [
   { name: 'Gem rock', key: 'gemore', faces: ['gemore'] },
   // invisible solid cell under furniture (the furniture model is drawn instead)
   { name: 'Furniture', key: 'prop', faces: ['white'], see: true, hidden: true },
+  { name: 'Snowy grass', key: 'snowgrass', faces: ['snow', 'snow_side', 'dirt'] },
+  { name: 'Ice', key: 'ice', faces: ['ice'] },
+  { name: 'Cactus', key: 'cactus', faces: ['cactus_top', 'cactus_side', 'cactus_top'] },
+  { name: 'Coal rock', key: 'coalore', faces: ['coalore'] },
+  { name: 'Iron rock', key: 'ironore', faces: ['ironore'] },
+  { name: 'Gold rock', key: 'goldore', faces: ['goldore'] },
+  { name: 'Sandstone', key: 'sandstone', faces: ['sandstone'] },
+  { name: 'Cobblestone', key: 'cobble', faces: ['cobble'] },
+  { name: 'Hay', key: 'hay', faces: ['hay'] },
+  { name: 'Crystal', key: 'crystal', faces: ['crystal'], glow: true },
+  { name: 'Lantern', key: 'lantern', faces: ['lantern'], glow: true },
+  { name: 'Iron', key: 'iron', faces: ['iron'] },
 ];
 export const B = {};
 export const BLOCKS = defs.map((d, id) => {
@@ -45,4 +58,8 @@ export const BLOCKS = defs.map((d, id) => {
   return out;
 });
 // Blocks the builder offers, in hotbar order (icons rendered in Blender).
-export const BUILDABLE = ['grass', 'dirt', 'stone', 'planks', 'log', 'leaves', 'glass', 'brick', 'sand', 'pink', 'purple', 'sky', 'yellow', 'white', 'orange', 'mint', 'red', 'snow', 'dark', 'gold'];
+export const BUILDABLE = ['grass', 'dirt', 'stone', 'planks', 'log', 'leaves', 'glass', 'brick', 'sand', 'pink', 'purple', 'sky', 'yellow', 'white', 'orange', 'mint', 'red', 'snow', 'dark', 'gold', 'snowgrass', 'ice', 'cactus', 'sandstone', 'cobble', 'hay'];
+// Blocks you get by trading with the villagers
+export const SPECIAL = ['crystal', 'lantern', 'iron'];
+// Blocks that come with the world (not built by the kids)
+export const NATURAL = ['grass', 'dirt', 'stone', 'sand', 'log', 'leaves', 'water', 'snow', 'cloud', 'gemore', 'snowgrass', 'ice', 'cactus', 'coalore', 'ironore', 'goldore', 'sandstone'];

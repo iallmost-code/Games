@@ -9,7 +9,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 #hud{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;gap:10px;align-items:center;pointer-events:none;z-index:12}
 #hud>*{pointer-events:auto}
 #title{pointer-events:none;font-size:17px;color:#45307a}
-#mute{margin-left:auto}
+#full{margin-left:auto;font-size:24px}
 #stats{position:absolute;top:62px;left:0;display:flex;gap:8px;pointer-events:none}
 #stats .pill{height:44px;font-size:18px;padding:0 14px;pointer-events:auto}
 #stick{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;background:rgba(255,255,255,.22);border:3px solid rgba(255,255,255,.75);display:none;z-index:4;pointer-events:none}
@@ -92,3 +92,38 @@ button.pet.on{border-color:#7c5cff;background:#ece6ff}
 @media (max-width:600px){#stats .opt{display:none}}
 @media (max-height:430px){.item{padding:6px 10px;font-size:15px}.recipe{padding:8px}.recipe b{font-size:15px}.ph{margin:4px 0 2px;font-size:13px}}
 .items .empty{margin:4px 0;color:#7a6fa0;font-weight:600;font-size:15px}
+#ride{position:absolute;left:50%;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 84px);transform:translateX(-50%);z-index:6;background:#ffd34d;color:#5a3a00;font-size:20px;height:56px}
+#ride[hidden]{display:none}
+@media(max-width:600px){#ride{bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 176px)}}
+#frost{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity 1s}
+#frost.cold{background:radial-gradient(ellipse at center,transparent 45%,rgba(200,230,255,.55) 75%,rgba(235,248,255,.95) 100%)}
+#frost.hot{background:radial-gradient(ellipse at center,transparent 50%,rgba(255,190,90,.35) 80%,rgba(255,150,60,.6) 100%)}
+.trades{display:flex;flex-direction:column;gap:10px;margin:8px 0}
+.trade{display:flex;align-items:center;gap:12px;justify-content:space-between;border:0;border-radius:18px;background:#fff6e0;box-shadow:0 4px 0 #ecd9a8;padding:12px 16px;font-weight:800;font-size:19px;color:#45307a;flex-wrap:wrap}
+.trade .arrow{color:#7c5cff;font-size:22px}
+.trade .get{display:flex;align-items:center;gap:6px}
+.trade .get img{width:32px;height:32px}
+.trade small{width:100%;color:#2fa36b;font-size:14px}
+.trade.cant{opacity:.55}
+.picker button.locked{position:relative;opacity:.5}
+.picker button.locked i{position:absolute;right:2px;bottom:0;font-style:normal;font-size:18px}
+#b-comfy[hidden]{display:none}
+body[data-game=care] #jump,body[data-game=care] #stick,body[data-game=care] #hint,body[data-game=care] #bonk{display:none!important}
+#tools.care{gap:10px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 20px)}
+#tools.care .act{width:92px;height:92px;border:0;border-radius:24px;background:#fff;box-shadow:0 6px 0 #d9d4ee,0 8px 18px rgba(20,30,80,.25);font-size:38px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#tools.care .act b{font-size:15px;color:#45307a}
+#tools.care .act:disabled{opacity:.5}
+#tools.care .act:active{transform:translateY(3px)}
+@media(max-width:600px){body[data-game=care] #tools{top:auto!important;bottom:max(10px,env(safe-area-inset-bottom))}#tools.care .act{width:66px;height:72px;font-size:28px;border-radius:18px}#tools.care .act b{font-size:12px}}
+@media(max-height:430px){#tools.care .act{width:74px;height:70px;font-size:28px}#tools.care .act b{font-size:12px}}
+.meter{gap:8px}
+.meter span{display:block;width:70px;height:14px;border-radius:8px;background:#eceaf6;overflow:hidden}
+.meter i{display:block;height:100%;border-radius:8px;transition:width .4s}
+@media(max-width:600px){.meter span{width:44px}}
+#petsay{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#45307a;font-weight:900;font-size:20px;padding:10px 16px;border-radius:18px;box-shadow:0 6px 18px rgba(20,30,80,.25);opacity:0;transition:opacity .25s;pointer-events:none;z-index:4;max-width:70vw;text-align:center}
+#petsay.show{opacity:1}
+#petsay:after{content:"";position:absolute;left:50%;bottom:-10px;margin-left:-10px;border:10px solid transparent;border-top-color:#fff;border-bottom:0}
+#rinse{position:absolute;right:max(16px,env(safe-area-inset-right));top:40%;z-index:6}
+#rinse[hidden]{display:none}
+.course.on{outline:4px solid #7c5cff;background:#ece6ff}
+@media(max-width:600px){#b-pets .lbl{display:none}#stats{gap:6px}#stats .pill{padding:0 11px}#b-time .cf{font-size:13px;letter-spacing:-1px}}
