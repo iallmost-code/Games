@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<base href="../play3d/">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#3d8fe6">
+<title>Block Builder</title>
+<link rel="manifest" href="../blockbuilder/manifest.webmanifest">
+<link rel="icon" href="../blockbuilder/icon-192.png">
+<link rel="apple-touch-icon" href="../blockbuilder/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Block Builder">
+<link rel="stylesheet" href="style.css?v=9">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head><body>
+<main id="game">
+  <div id="view"></div>
+  <div id="hud">
+    <button id="back" class="pill" type="button" aria-label="Back to Play Club">◀ <span>Play Club</span></button>
+    <div id="title" class="pill"></div>
+    <button id="full" class="pill round" type="button" aria-label="Full screen on or off">⛶</button>
+    <button id="mute" class="pill round" type="button" aria-label="Sound on or off">🔊</button>
+    <div id="stats"></div>
+  </div>
+  <div id="stick"><div id="knob"></div></div>
+  <button id="jump" type="button" aria-label="Jump">JUMP</button>
+  <button id="bonk" type="button" aria-label="Bonk the closest Grump">BONK!</button>
+  <div id="tools"></div>
+  <div id="hint"></div>
+  <div id="toast"></div>
+  <div id="panel" hidden></div>
+  <div id="loading">Loading the world…</div>
+</main>
+<script>window.p3dFail=function(msg,detail){var l=document.getElementById("loading");if(!l)return;l.innerHTML="";var d=document.createElement("div");d.className="fail";var p=document.createElement("p");p.textContent=msg;d.appendChild(p);if(detail){var s=document.createElement("small");s.textContent=detail;d.appendChild(s);}var b=document.createElement("button");b.type="button";b.textContent="Try again";b.onclick=function(){location.reload()};d.appendChild(b);var h=document.createElement("button");h.type="button";h.className="soft";h.textContent="Back to Play Club";h.onclick=function(){if(window.p3dHome)window.p3dHome();else location.href="../index.html?go=adventure"};d.appendChild(h);l.appendChild(d);};setTimeout(function(){if(document.getElementById("loading")&&!window.p3dStarted)window.p3dFail("The world is taking a long time to load.","Check the internet connection, then try again.")},30000);</script>
+<script>window.P3D_APP="blocks";</script>
+<script type="module" src="js/main.js?v=6"></script>
+</body></html>

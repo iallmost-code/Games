@@ -2,7 +2,7 @@
 // walking character with simple physics, follow camera, laptop and touch controls.
 import * as THREE from 'three';
 import { GLTFLoader } from '../lib/jsm/loaders/GLTFLoader.js';
-import { BLOCKS, ATLAS } from './blocks-data.js?v=2';
+import { BLOCKS, ATLAS } from './blocks-data.js?v=3';
 
 export { THREE };
 const IS_TOUCH = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -163,7 +163,7 @@ export class WorldMesh {
 export async function loadAssets() {
   const tl = new THREE.TextureLoader(), gl = new GLTFLoader();
   const [atlas, kid, star, flag] = await Promise.all([
-    tl.loadAsync('assets/atlas.webp?v=2'),
+    tl.loadAsync('assets/atlas.webp?v=3'),
     gl.loadAsync('assets/kid.glb'), gl.loadAsync('assets/star.glb'), gl.loadAsync('assets/flag.glb'),
   ]);
   atlas.colorSpace = THREE.SRGBColorSpace; atlas.magFilter = THREE.LinearFilter; atlas.minFilter = THREE.LinearMipmapLinearFilter; atlas.anisotropy = 4;

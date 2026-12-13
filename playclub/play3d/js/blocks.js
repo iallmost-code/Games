@@ -1,12 +1,15 @@
 // Block Builder: walk around a little block island and build anything.
-import { VoxelWorld, WorldMesh, stepCharacter, OUTFITS, savedOutfit, THREE, loadModels, tint, poof } from './engine.js?v=3';
-import { B, BLOCKS, BUILDABLE } from './blocks-data.js?v=2';
-import { PETS, PET_MODELS, petModel, petPortrait, PetTrain } from './pets.js?v=2';
-import { PROPS, PROP_KEYS, BED_COLORS, axes, propCells, buildBigHouse } from './house.js?v=1';
+import { VoxelWorld, WorldMesh, stepCharacter, OUTFITS, savedOutfit, THREE, loadModels, tint, poof } from './engine.js?v=4';
+import { B, BLOCKS, BUILDABLE, SPECIAL } from './blocks-data.js?v=3';
+import { applyBiomes, carveCaves, findVillageSpot, buildVillage, builtMap } from './outdoors.js?v=1';
+import { createLife, HORSE_NAMES } from './life.js?v=1';
+import { PETS, PET_MODELS, petModel, petPortrait, PetTrain } from './pets.js?v=3';
+import { PROPS, PROP_KEYS, BED_COLORS, axes, propCells, buildBigHouse } from './house.js?v=2';
 
 // v2: a much bigger world. v1 islands (48x30x48) are moved into the middle of a new big world.
 const SX = 128, SY = 32, SZ = 128, WATER = 8, KEY = 'playclub.blocks.world.v2', OLD_KEY = 'playclub.blocks.world.v1', OLD = [48, 30, 48];
 const PROPS_KEY = 'playclub.blocks.props', TIME_KEY = 'playclub.blocks.time', ORE_KEY = 'playclub.blocks.ores';
+const VILLAGE_KEY = 'playclub.blocks.village', ADV_KEY = 'playclub.blocks.outdoors', UNLOCK_KEY = 'playclub.blocks.unlocks', HORSES_KEY = 'playclub.blocks.horses';
 const MOBS_KEY = 'playclub.blocks.grumps', BONKS_KEY = 'playclub.blocks.bonks', HOME_KEY = 'playclub.blocks.home', CROPS_KEY = 'playclub.blocks.crops', BASKET_KEY = 'playclub.blocks.basket', PETS_KEY = 'playclub.blocks.pets';
 const CROP_KINDS = ['carrot', 'pumpkin', 'berry'], GROW = [18000, 40000]; // sprout -> growing -> ripe (ms)
 
@@ -104,16 +107,46 @@ function buildHome(w, cx, cz) {
   const house = buildBigHouse(w, cx, cz, f);
   return { home: { x: cx + 0.5, y: f, z: cz - 1.5, v: 2, cx, cz, bed: house.bed, pen: [px + 1, pz + 1, px + PW - 2, pz + PD - 2], farm: [fx, fz, fx + FW - 1, fz + FD - 1] }, crops, props: house.props };
 }
+// Snowy and desert lands, caves with ore, the village with its horses, and a campfire in the yard.
+// fresh = a brand new world; otherwise only untouched natural ground changes.
+function growOutdoors(w, seed, home, fresh) {
+  const opts = { water: WATER, cloudY: SY - 5 };
+  const hx = home ? (home.cx ?? Math.floor(home.x)) : SX / 2, hz = home ? (home.cz ?? Math.round(home.z + 1.5)) : SZ / 2;
+  const homeArea = (x, z) => x > hx - 21 && x < hx + 21 && z > hz - 12 && z < hz + 25;
+  const built = fresh ? null : builtMap(w, SY - 5);
+  const skip = (x, z) => homeArea(x, z) || !!(built && built[z * SX + x]);
+  applyBiomes(w, seed, { ...opts, skip });
+  carveCaves(w, seed, { ...opts, skip });
+  const out = { village: null, crops: [], props: [], horses: [] };
+  const spot = findVillageSpot(w, { x: hx + 0.5, z: hz }, { ...opts, built });
+  if (spot) {
+    const v = buildVillage(w, spot.x, spot.z, opts);
+    out.village = { x: v.x, y: v.y, z: v.z, r: v.r, paddock: v.paddock };
+    v.crops.forEach((c, i) => out.crops.push({ ...c, kind: CROP_KINDS[i % 3], t: Date.now() - GROW[1] }));
+    out.props.push({ k: 'campfire', x: v.campfire[0], y: v.campfire[1], z: v.campfire[2], r: 0 });
+    const [x0, z0, x1, z1] = v.paddock;
+    for (let i = 0; i < 3; i++) out.horses.push({ c: 1 + i, name: HORSE_NAMES[1 + i], tame: false, x: x0 + 1.5 + i * 1.8, y: v.y, z: z0 + 1.5 + (i % 2) * 2, r: Math.random() * 6, pen: v.paddock });
+  }
+  if (home) {
+    const f = home.y, cxf = hx - 4, czf = hz - 6;
+    if (!w.get(cxf, f, czf) && w.solidAt(cxf, f - 1, czf)) out.props.push({ k: 'campfire', x: cxf, y: f, z: czf, r: 0 });
+    out.horses.push({ c: 0, name: HORSE_NAMES[0], tame: true, x: hx + 3.5, y: f, z: hz - 6.5, r: Math.PI, ax: hx + 3.5, az: hz - 6.5 });
+  }
+  w.markAllDirty();
+  return out;
+}
 function topAt(w, x, z) { for (let y = w.sy - 1; y >= 0; y--) if (w.solidAt(x, y, z)) return y + 1; return 1; }
 
 export async function createGame(ctx) {
   const { stage, assets, player, cam, toast, sound, $, input } = ctx;
-  const models = await loadModels(['grump', 'crop_sprout', 'crop_grow', 'crop_carrot', 'crop_pumpkin', 'crop_berry', 'cow', 'sheep', 'fish', ...PROP_KEYS, ...PET_MODELS]);
+  const models = await loadModels(['villager', 'horse', 'grump', 'crop_sprout', 'crop_grow', 'crop_carrot', 'crop_pumpkin', 'crop_berry', 'cow', 'sheep', 'fish', ...PROP_KEYS, ...PET_MODELS]);
   const world = new VoxelWorld(SX, SY, SZ, { edgeSolid: true });
   const mesh = new WorldMesh(world, stage.scene, assets.atlas);
   let ok = false, moved = false;
   try { const saved = localStorage.getItem(KEY); if (saved) { world.load(saved); ok = true; } } catch { ok = false; }
-  let home = null, crops = [], props = [];
+  let home = null, crops = [], props = [], village = null;
+  try { village = JSON.parse(localStorage.getItem(VILLAGE_KEY)); } catch { village = null; }
+  let unlocked = []; try { unlocked = JSON.parse(localStorage.getItem(UNLOCK_KEY)) || []; } catch {}
   try { home = JSON.parse(localStorage.getItem(HOME_KEY)); crops = JSON.parse(localStorage.getItem(CROPS_KEY)) || []; props = JSON.parse(localStorage.getItem(PROPS_KEY)) || []; } catch { home = null; crops = []; props = []; }
   function newWorld(fromOld) {
     generate(world, (Date.now() & 0xffff) + 1);
@@ -121,12 +154,30 @@ export async function createGame(ctx) {
     // the house and farm go in the middle, or just north of an island that was brought over
     const made = buildHome(world, SX / 2, fromOld ? (SZ - OLD[2]) / 2 - 22 : SZ / 2);
     home = made.home; crops = made.crops; props = made.props;
+    const extra = growOutdoors(world, (Date.now() & 0xffff) + 3, home, !fromOld);
+    village = extra.village; crops.push(...extra.crops); props.push(...extra.props);
+    localStorage.setItem(VILLAGE_KEY, JSON.stringify(village)); localStorage.setItem(HORSES_KEY, JSON.stringify(extra.horses)); localStorage.setItem(ADV_KEY, '1');
     localStorage.setItem(HOME_KEY, JSON.stringify(home)); localStorage.setItem(CROPS_KEY, JSON.stringify(crops)); localStorage.setItem(PROPS_KEY, JSON.stringify(props));
   }
   if (!ok) {
     let old = null; try { old = localStorage.getItem(OLD_KEY); } catch {}
     newWorld(old); moved = !!old;
   }
+  let life = null;
+  // worlds made before the village: add the snowy and desert lands, caves, village, horses and fires once
+  if (ok && !localStorage.getItem(ADV_KEY)) {
+    const extra = growOutdoors(world, (Date.now() & 0xffff) + 3, home, false);
+    village = extra.village; crops.push(...extra.crops);
+    for (const p of extra.props) if (!world.get(p.x, p.y, p.z)) props.push(p);
+    if (home && home.v === 2 && !props.some(p => p.k === 'fireplace')) {
+      const fx = home.cx, fz = home.cz + 9, f = home.y;
+      if (!world.get(fx, f, fz) && !world.get(fx, f + 1, fz)) props.push({ k: 'fireplace', x: fx, y: f, z: fz, r: 2 });
+    }
+    localStorage.setItem(VILLAGE_KEY, JSON.stringify(village)); localStorage.setItem(HORSES_KEY, JSON.stringify(extra.horses)); localStorage.setItem(ADV_KEY, '1');
+    localStorage.setItem(CROPS_KEY, JSON.stringify(crops)); localStorage.setItem(PROPS_KEY, JSON.stringify(props));
+    moved = true;
+  }
+  const saveUnlocks = () => { try { localStorage.setItem(UNLOCK_KEY, JSON.stringify(unlocked)); } catch {} };
   mesh.update(999);
   const spawn = () => { const x = home ? home.x : SX / 2 + 0.5, z = home ? home.z : SZ / 2 + 0.5; player.pos.set(x, topAt(world, Math.floor(x), Math.floor(z)) + 0.01, z); player.vel.set(0, 0, 0); };
   spawn(); cam.yaw = Math.PI; cam.target.copy(player.pos);
@@ -165,11 +216,13 @@ export async function createGame(ctx) {
   function picker() {
     ctx.paused = true; const p = $('panel'); p.hidden = false;
     p.innerHTML = '<div class="card"><h1>Pick something</h1><h3 class="ph">Tools</h3><div class="picker" data-g="tools"></div><h3 class="ph">Furniture</h3><div class="picker" data-g="props"></div><h3 class="ph">Blocks</h3><div class="picker" data-g="blocks"></div><div class="row"><button class="big soft" type="button">Done</button></div></div>';
-    const groups = { tools: ['seeds', 'rod'], props: PROP_KEYS.map(k => 'p:' + k), blocks: BUILDABLE };
+    const groups = { tools: ['seeds', 'rod'], props: PROP_KEYS.map(k => 'p:' + k), blocks: [...BUILDABLE, ...SPECIAL] };
     for (const [g, list] of Object.entries(groups)) {
       const grid = p.querySelector(`[data-g="${g}"]`);
       for (const k of list) {
         const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<img src="assets/icons/${slotIcon(k)}.png" alt="">`; b.setAttribute('aria-label', slotName(k)); b.title = slotName(k);
+        const locked = SPECIAL.includes(k) && !unlocked.includes(k);
+        if (locked) { b.classList.add('locked'); b.innerHTML += '<i>🔒</i>'; b.onclick = () => toast('Trade with Bo the builder in the village to get this block!', 2200); grid.append(b); continue; }
         b.onclick = () => { const i = slots.indexOf(k), vis = shownSlots(); if (i < 0 || i >= vis) { const t = Math.min(sel, vis - 1); if (i >= 0) slots[i] = slots[t]; slots[t] = k; sel = t; } else sel = i; mode = 'build'; close(); };
         grid.append(b);
       }
@@ -210,6 +263,12 @@ export async function createGame(ctx) {
       toast('Tap the water to fish! 🎣', 1300); return;
     }
     // crops, farm animals and pets first
+    const lHit = life && btn !== 'alt' ? ray.intersectObjects(life.things(), true)[0] : null;
+    if (lHit && (!hit || lHit.distance <= hit.t + 0.5)) {
+      let o = lHit.object; while (o && !o.userData.kind) o = o.parent;
+      if (o && lHit.distance < 16 && life.tapThing(o)) return;
+      if (o && lHit.distance >= 16) { toast('Walk closer!', 1000); return; }
+    }
     const things = [...cropObjs.map(c => c.m), ...animals.map(a => a.root), ...train.list.map(p => p.m)];
     const tHit = things.length ? ray.intersectObjects(things, true)[0] : null;
     if (tHit && (!hit || tHit.distance <= hit.t + 0.3) && btn !== 'alt') {
@@ -230,6 +289,8 @@ export async function createGame(ctx) {
       const was = world.get(hit.x, hit.y, hit.z);
       if (was === B.prop) { const pr = propAt(hit.x, hit.y, hit.z); if (pr) { removeProp(pr); sound.play('break'); mesh.update(); save(); } return; }
       world.set(hit.x, hit.y, hit.z, 0);
+      const ORE = { [B.coalore]: ['coal', '⚫ Coal!', 0x55555f], [B.ironore]: ['iron', '🔩 Iron!', 0xf3d2b4], [B.goldore]: ['gold', '🪙 Gold!', 0xffd84d] }[was];
+      if (ORE) { addItem(ORE[0]); poof(stage.scene, new THREE.Vector3(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5), ORE[2], 12); sound.play('coin'); toast(ORE[1], 1100); }
       if (was === B.gemore) { addItem('gem'); poof(stage.scene, new THREE.Vector3(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5), 0xff8fd8, 14); sound.play('coin'); toast('💎 You found a gem!', 1300); }
       removeCropAt(hit.x, hit.y + 1, hit.z); removeCropAt(hit.x, hit.y, hit.z);
       sound.play('break');
@@ -379,11 +440,13 @@ export async function createGame(ctx) {
     else if (a === 'store') storePanel(p);
     else if (a === 'cook') cookPanel();
     else if (a === 'sleep') sleep(p);
+    else if (a === 'fire') life.fireAction(p);
   }
 
   // ---- the bag: crops, fish, gems and food you cooked
   const ITEMS = {
-    carrot: ['🥕', 'Carrot'], pumpkin: ['🎃', 'Pumpkin'], berry: ['🍓', 'Strawberry'], fish: ['🐟', 'Fish'], gem: ['💎', 'Gem'],
+    carrot: ['🥕', 'Carrot'], pumpkin: ['🎃', 'Pumpkin'], berry: ['🍓', 'Strawberry'], fish: ['🐟', 'Fish'], gem: ['💎', 'Gem'], coal: ['⚫', 'Coal'], iron: ['🔩', 'Iron'], gold: ['🪙', 'Gold'],
+    apple: ['🍎', 'Apple', true], bread: ['🍞', 'Bread', true], cookie: ['🍪', 'Cookie', true], cake: ['🎂', 'Cake', true],
     soup: ['🥣', 'Carrot soup', true], pie: ['🥧', 'Pumpkin pie', true], jam: ['🍯', 'Berry jam', true], dinner: ['🍽️', 'Fish dinner', true],
   };
   const RECIPES = [['soup', { carrot: 2 }], ['pie', { pumpkin: 1, berry: 1 }], ['jam', { berry: 3 }], ['dinner', { fish: 1, carrot: 1 }]];
@@ -442,7 +505,9 @@ export async function createGame(ctx) {
 
   // ---- day and night
   let dayT = 0.05; try { const t = +localStorage.getItem(TIME_KEY); if (t >= 0 && t < 1) dayT = t; } catch {}
-  const DAY_LEN = 480; // seconds for a whole day
+  const DAY_LEN = 3600; // a whole day and night takes about an hour: ~35 min of day, ~20 min of night
+  let timeSaveT = 0; const saveTime = () => { try { localStorage.setItem(TIME_KEY, dayT.toFixed(4)); } catch {} };
+  addEventListener('pagehide', saveTime);
   const hemi = stage.scene.children.find(o => o.isHemisphereLight), sun = stage.scene.children.find(o => o.isDirectionalLight);
   const skyDay = new THREE.Color('#8fd3ff'), skyNight = new THREE.Color('#1d2a5c'), tmpC = new THREE.Color();
   const stars = (() => { const g = new THREE.BufferGeometry(), pts = [];
@@ -451,10 +516,13 @@ export async function createGame(ctx) {
     const m = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
     stage.dome.add(m); return m; })();
   const lampLights = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight(0xffd27a, 0, 10, 1.4); stage.scene.add(l); return l; });
-  const daylight = t => t < 0.6 ? 1 : t < 0.7 ? 1 - (t - 0.6) / 0.1 * 0.8 : t < 0.93 ? 0.2 : 0.2 + (t - 0.93) / 0.07 * 0.8;
+  const NIGHT = 0.62, MORNING = 0.95; // dusk 0.58-0.62, night until 0.95, then dawn
+  const daylight = t => t < 0.58 ? 1 : t < NIGHT ? 1 - (t - 0.58) / 0.04 * 0.8 : t < MORNING ? 0.2 : 0.2 + (t - MORNING) / 0.05 * 0.8;
+  const minsTo = t => Math.max(1, Math.round(((t - dayT + 1) % 1) * DAY_LEN / 60));
   let lampT = 0;
   function updateSky(dt) {
     dayT = (dayT + dt / DAY_LEN) % 1;
+    if ((timeSaveT -= dt) <= 0) { timeSaveT = 15; saveTime(); }
     const L = daylight(dayT);
     if (hemi) { hemi.intensity = 2.3 * (0.14 + 0.86 * L); hemi.color.setRGB(0.92 - 0.3 * (1 - L), 0.96 - 0.2 * (1 - L), 1); } if (sun) sun.intensity = 2.0 * L * L;
     tmpC.copy(skyNight).lerp(skyDay, L); stage.scene.fog.color.copy(tmpC);
@@ -465,15 +533,59 @@ export async function createGame(ctx) {
       lampLights.forEach((l, i) => { const q = lit[i]; if (q) { l.position.set(q.p.x + 0.5, q.p.y + 1.1, q.p.z + 0.5); l.userData.on = true; } else l.userData.on = false; });
     }
     lampLights.forEach(l => { l.intensity = l.userData.on ? (1 - L) * 6 : 0; });
-    const icon = L > 0.5 ? '☀️' : '🌙'; const el = document.getElementById('b-time'); if (el && el.textContent !== icon) el.textContent = icon;
+    if (life) life.tintSky(hemi, stage.scene.fog, stage.dome);
+    const icon = (L > 0.5 ? '☀️' : '🌙') + (life ? life.icon() : ''); const el = document.querySelector('#b-time .tm'); if (el && el.textContent !== icon) el.textContent = icon;
   }
   function sleep(bed) {
-    if (daylight(dayT) > 0.6) { toast('Beds are for night time. Come back when it gets dark! 🌙', 2200); return; }
+    if (daylight(dayT) > 0.6) { napPanel(); return; }
+    snooze(0.02, 'Good morning! ☀️', true);
+  }
+  // fade to "Z z z", jump the clock, fade back
+  function snooze(toT, msg, heal) {
     ctx.paused = true; const z = document.createElement('div'); z.id = 'sleep'; z.textContent = 'Z z z …'; document.getElementById('game').append(z);
     requestAnimationFrame(() => z.classList.add('on'));
-    setTimeout(() => { dayT = 0.02; save(); }, 1300);
-    setTimeout(() => { z.classList.remove('on'); setTimeout(() => z.remove(), 900); ctx.paused = false; hearts = 3; drawStats(); toast('Good morning! ☀️', 1600); }, 2200);
+    setTimeout(() => { dayT = toT; updateSky(0); saveTime(); save(); }, 1300);
+    setTimeout(() => { z.classList.remove('on'); setTimeout(() => z.remove(), 900); ctx.paused = false; if (heal) hearts = 3; drawStats(); toast(msg, 1600); }, 2200);
   }
+  // daytime: beds can still be used for a nap that lasts until dark
+  function napPanel() {
+    ctx.paused = true; const p = $('panel'); p.hidden = false;
+    p.innerHTML = `<div class="card"><h1>🛏️ It is daytime</h1><p>Night comes in about ${minsTo(NIGHT)} minute${minsTo(NIGHT) === 1 ? '' : 's'}. Want a nap until it gets dark?</p>
+      <div class="row"><button class="big" data-nap type="button">😴 Nap until night</button><button class="big soft" data-go type="button">Stay up</button></div></div>`;
+    p.querySelector('[data-nap]').onclick = () => { p.hidden = true; snooze(NIGHT + 0.01, 'Good night! 🌙 The lamps are on.', true); };
+    p.querySelector('[data-go]').onclick = () => { p.hidden = true; ctx.paused = false; };
+  }
+  // ---- quick trips: home, the village, the snowy land, the desert and a cave
+  function findSpot(test) {
+    let best = null, bd = 1e9;
+    for (let z = 6; z < SZ - 6; z += 2) for (let x = 6; x < SX - 6; x += 2) {
+      const t = topAt(world, x, z); if (t >= SY - 6 || !test(x, t, z)) continue;
+      const d = Math.hypot(x - SX / 2, z - SZ / 2); if (d < bd) { bd = d; best = [x + 0.5, t, z + 0.5]; }
+    }
+    return best;
+  }
+  function caveSpot() {
+    for (let z = 8; z < SZ - 8; z += 2) for (let x = 8; x < SX - 8; x += 2) for (let y = 3; y < 12; y++)
+      if (!world.get(x, y, z) && !world.get(x, y + 1, z) && world.solidAt(x, y - 1, z) && world.get(x, y + 3, z) && [B.coalore, B.ironore, B.goldore].some(o => [world.get(x + 1, y, z), world.get(x - 1, y, z), world.get(x, y, z + 1), world.get(x, y, z - 1)].includes(o))) return [x + 0.5, y, z + 0.5];
+    return null;
+  }
+  function travelPanel() {
+    ctx.paused = true; const p = $('panel'); p.hidden = false;
+    const places = [['🏠', 'Home', () => home && [home.x, null, home.z]], ['🏘️', 'Village', () => village && [village.x + 0.5, null, village.z - 2.5]],
+      ['❄️', 'Snowy land', () => findSpot((x, t, z) => world.get(x, t - 1, z) === B.snowgrass)], ['🏜️', 'Desert', () => findSpot((x, t, z) => world.get(x, t - 1, z) === B.sand && world.get(x + 2, t - 1, z) === B.sand && world.get(x, t - 1, z + 2) === B.sand && x - z > 30)],
+      ['⛏️', 'A cave', caveSpot]];
+    p.innerHTML = `<div class="card"><h1>🗺️ Go somewhere</h1><p>Pick a place to go. Your pets come too!</p><div class="row places"></div><div class="row"><button class="big soft" data-go type="button">Stay here</button></div></div>`;
+    const row = p.querySelector('.places');
+    for (const [ic, name, where] of places) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'course'; b.innerHTML = `<span style="font-size:38px">${ic}</span>${name}`;
+      b.onclick = () => { const s0 = where(); if (!s0) { toast('That place is not in this world yet.', 1500); return; }
+        if (life) life.getOff(); const y = s0[1] ?? topAt(world, Math.floor(s0[0]), Math.floor(s0[2]));
+        player.pos.set(s0[0], y + 0.01, s0[2]); player.vel.set(0, 0, 0); p.hidden = true; ctx.paused = false; sound.play('swoosh'); toast(`${ic} ${name}!`, 1300); placePets(); };
+      row.append(b);
+    }
+    p.querySelector('[data-go]').onclick = () => { p.hidden = true; ctx.paused = false; };
+  }
+  function timeTip() { if (life) setTimeout(() => toast(life.tip(), 1800), 2300); toast(daylight(dayT) > 0.6 ? `☀️ Night comes in about ${minsTo(NIGHT)} min` : `🌙 Morning comes in about ${minsTo(MORNING + 0.03)} min. Sleep in a bed to skip it!`, 2200); }
 
   // ---- fishing
   let fishing = null;
@@ -532,8 +644,8 @@ export async function createGame(ctx) {
   const stats = $('stats');
   function drawStats() {
     stats.innerHTML = (grumpsOn ? `<div class="pill" id="b-hearts" aria-label="${hearts} hearts">${'❤️'.repeat(hearts)}${'🤍'.repeat(3 - hearts)}</div><div class="pill opt" aria-label="${bonks} Grumps bonked">💥 ${bonks}</div>` : '')
-      + `<button class="pill" id="b-bag" type="button" aria-label="Bag, ${bagCount()} things">🎒 ${bagCount()}</button><button class="pill" id="b-pets" type="button">🐾 Pets</button><div class="pill opt" id="b-time" aria-label="Day or night">${daylight(dayT) > 0.5 ? '☀️' : '🌙'}</div>`;
-    $('b-pets').onclick = petsPanel; $('b-bag').onclick = bagPanel;
+      + `<button class="pill" id="b-bag" type="button" aria-label="Bag, ${bagCount()} things">🎒 ${bagCount()}</button><button class="pill" id="b-pets" type="button" aria-label="Pets">🐾<span class="lbl"> Pets</span></button><button class="pill" id="b-map" type="button" aria-label="Go places">🗺️</button><button class="pill" id="b-time" type="button" aria-label="Day, night and weather"><span class="tm">${daylight(dayT) > 0.5 ? '☀️' : '🌙'}</span><span class="cf"></span></button>`;
+    $('b-pets').onclick = petsPanel; $('b-bag').onclick = bagPanel; $('b-time').onclick = timeTip; $('b-map').onclick = travelPanel;
   }
   drawStats();
   const surface = (x, z) => { const xi = Math.floor(x), zi = Math.floor(z); const t = topAt(world, xi, zi); return { y: t, wet: world.get(xi, t, zi) === B.water || world.get(xi, t - 1, zi) === B.water }; };
@@ -608,7 +720,7 @@ export async function createGame(ctx) {
   // ---- start panel
   function menu() {
     ctx.paused = true; const p = $('panel'); p.hidden = false;
-    p.innerHTML = `<div class="card"><h1>Block Builder</h1><p class="sub">Your house, farm and pets are waiting. Build, grow veggies, cook, fish, dig for gems, and bonk the grumpy Grumps.</p>
+    p.innerHTML = `<div class="card"><h1>Block Builder</h1><p class="sub">Your house, farm and pets are waiting. Visit the village to trade, ride a horse, explore snowy and sandy lands, dig in caves, and warm up by the fire.</p>
       <p class="pick" style="margin-bottom:4px">Pick your player</p><div class="row outfits"></div>
       <div class="row"><button class="big" data-go type="button">Play</button><button class="big soft" data-mobs type="button"></button><button class="big soft" data-new type="button">New world</button></div>
       ${home && home.v !== 2 ? '<div class="row"><button class="big gold" data-house type="button">🏠 Get the big house</button></div>' : ''}</div>`;
@@ -624,26 +736,35 @@ export async function createGame(ctx) {
     p.querySelector('[data-go]').onclick = () => { p.hidden = true; ctx.paused = false; sound.play('check'); toast(input.touch ? 'Tap the ground to build. Tap a Grump to bonk it!' : 'Click the ground to build. Click a Grump to bonk it!', 2600); };
     p.querySelector('[data-new]').onclick = () => {
       const c = p.querySelector('[data-new]');
-      if (c.dataset.sure) { newWorld(null); mesh.update(999); loadProps(); resetFarm(); spawn(); save(); p.hidden = true; ctx.paused = false; toast('A brand new world!'); clearGrumps(); }
+      if (c.dataset.sure) { life.getOff(); newWorld(null); mesh.update(999); loadProps(); resetFarm(); life.reset(); spawn(); save(); saveUnlocks(); p.hidden = true; ctx.paused = false; toast('A brand new world!'); clearGrumps(); }
       else { c.dataset.sure = '1'; c.textContent = 'Sure? Tap again'; }
     };
   }
   menu();
 
   let farmT = 0; loadProps(); resetFarm(); placePets();
+  life = createLife({
+    ctx, models, world, SY, CLOUD: SY - 5, ITEMS, basket, addItem, bagPanel, drawStats, hearts3, surfaceTop, propObjs, saveProps,
+    get props() { return props; }, get village() { return village; }, get unlocked() { return unlocked; },
+    saveBasket: () => { localStorage.setItem(BASKET_KEY, JSON.stringify(basket)); drawStats(); },
+    unlock: k => { if (!unlocked.includes(k)) unlocked.push(k); saveUnlocks(); },
+    rainGrow: dt => { for (const c of crops) c.t -= dt * 1000; },
+  });
   const events = {
-    jump: () => sound.play('jump'), bounce: () => sound.play('bounce'),
-    fall: () => { spawn(); sound.play('fall'); },
+    jump: () => { sound.play('jump'); if (life && life.riding) player.vel.y = 12.6; }, bounce: () => sound.play('bounce'),
+    fall: () => { life.getOff(); spawn(); sound.play('fall'); },
   };
   return {
+    afterAnimate() { life.afterAnimate(); }, get life() { return life; }, travelPanel, get village() { return village; }, get unlocked() { return unlocked; },
     world, onTap, get props() { return props; }, propAction, upgradeHouse, castLine, get fishing() { return !!fishing; }, get dayT() { return dayT; }, set dayT(v) { dayT = v; }, cookPanel, bagPanel, get crops() { return crops; }, get home() { return home; }, get basket() { return basket; }, tapCrop, get pets() { return train.list.length; }, get animals() { return animals.length; }, get grumps() { return grumps; }, bonk, spawnGrump, get hearts() { return hearts; }, get bonks() { return bonks; },
     update(dt, now) {
       mesh.update(4);
       if (ctx.paused) return;
       const i = input.read(), v = cam.moveVector(i.x, i.y), mv = ctx.bot ? ctx.bot() : { x: v.x, z: v.z, jump: i.jump };
+      if (life.riding) { mv.x *= 1.9; mv.z *= 1.9; }
       stepCharacter(player, world, ctx.plats, mv, dt, events);
       updateGrumps(dt, now);
-      updateAnimals(dt); train.update(dt, player); updateSky(dt); updateFishing(dt);
+      updateAnimals(dt); train.update(dt, player); updateSky(dt); updateFishing(dt); life.update(dt, now);
       if ((farmT += dt) > 1) { farmT = 0; crops.forEach(showCrop); }
       // ripe crops wiggle, and walking over one picks it
       for (const o of cropObjs) if (o.stage === 2) {

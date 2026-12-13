@@ -1,0 +1,38 @@
+.lil-root{position:absolute;inset:0;background:radial-gradient(circle at 20% 0,#fff0c2,#ffd6e6 45%,#cfe3ff);font-family:'Segoe UI',system-ui,sans-serif;color:#45307a;overflow:hidden;user-select:none;-webkit-user-select:none}
+.lil-top{position:absolute;left:30px;right:30px;top:22px;height:70px;display:flex;align-items:center;gap:22px}
+.lil-top strong{letter-spacing:3px;font-size:18px;color:#8a6cc8}
+.lil-back{height:64px;padding:0 26px;border:0;border-radius:22px;background:#fff;color:#45307a;font:800 22px 'Segoe UI',system-ui;box-shadow:0 5px 0 #e3d8f3;cursor:pointer}
+.lil-title{position:absolute;left:0;right:0;top:110px;text-align:center;font-size:52px;margin:0;letter-spacing:-1px}
+.lil-title.small{font-size:40px;top:100px}
+.lil-menu{position:absolute;left:60px;right:60px;top:220px;display:flex;gap:34px;justify-content:center}
+.lil-big{width:360px;height:470px;border:0;border-radius:40px;background:#fff;box-shadow:0 12px 0 #e3d8f3,0 18px 40px #b9a7d955;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;cursor:pointer;font:900 34px 'Segoe UI',system-ui;color:#45307a;transition:transform .15s}
+.lil-big:hover{transform:translateY(-6px)}.lil-big:active{transform:translateY(6px);box-shadow:0 4px 0 #e3d8f3}
+.lil-big img{width:320px;height:230px;object-fit:contain}
+.lil-big.abc{background:linear-gradient(160deg,#fff,#ffe1ec)}.lil-big.num{background:linear-gradient(160deg,#fff,#dff6ec)}.lil-big.band{background:linear-gradient(160deg,#fff,#e6e0ff)}
+.lil-trace{position:absolute;left:60px;top:105px;width:1160px;height:600px;display:flex;gap:40px;align-items:center}
+.lil-canvas{width:580px;height:580px;border-radius:40px;box-shadow:0 10px 0 #e3d8f3,0 18px 40px #b9a7d955;touch-action:none;cursor:crosshair}
+.lil-side{flex:1;display:flex;flex-direction:column;align-items:center;gap:18px}
+.lil-pic{font-size:170px;line-height:1.1;text-align:center;max-width:520px;word-break:break-all}
+.lil-pic.many{font-size:64px;line-height:1.25}
+.lil-word{font-size:44px;font-weight:900;text-align:center}
+.lil-nav{display:flex;gap:22px}
+.lil-arrow{width:110px;height:100px;border:0;border-radius:30px;background:#7c5cff;color:#fff;font:900 44px system-ui;box-shadow:0 7px 0 #5a3fd1;cursor:pointer}
+.lil-arrow:active{transform:translateY(5px);box-shadow:0 2px 0 #5a3fd1}
+.lil-strip{position:absolute;left:30px;right:30px;bottom:18px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.lil-chip{width:40px;height:40px;border:0;border-radius:12px;background:#ffffffcc;color:#45307a;font:800 20px system-ui;cursor:pointer;padding:0}
+.lil-chip.on{background:#ffd34d}
+.lil-spark{position:absolute;font-style:normal;font-size:44px;pointer-events:none;animation:lilspark 1.3s ease-out forwards}
+@keyframes lilspark{to{transform:translate(var(--dx),var(--dy)) scale(1.4);opacity:0}}
+.lil-band{position:absolute;left:70px;right:70px;top:180px;display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+.lil-pad{position:relative;height:225px;border:0;border-radius:36px;background:#fff;box-shadow:0 9px 0 #e3d8f3,0 14px 30px #b9a7d955;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font:900 26px system-ui;color:#45307a;touch-action:manipulation}
+.lil-pad img{width:170px;height:170px;object-fit:contain;pointer-events:none}
+.lil-pad:nth-child(8n+1){background:#ffe1ec}.lil-pad:nth-child(8n+2){background:#fff3cf}.lil-pad:nth-child(8n+3){background:#e6f7ff}.lil-pad:nth-child(8n+4){background:#e6e0ff}.lil-pad:nth-child(8n+5){background:#dff6ec}.lil-pad:nth-child(8n+6){background:#ffe6d6}.lil-pad:nth-child(8n+7){background:#f2f2f7}.lil-pad:nth-child(8n+8){background:#f4e6ff}
+.lil-pad.hop img{animation:lilhop .35s ease-out}
+@keyframes lilhop{40%{transform:translateY(-26px) scale(1.08)}}
+.lil-pad.glow{outline:8px solid #ffd34d;box-shadow:0 0 40px #ffd34d}
+.lil-note{position:absolute;top:10px;right:24px;font-style:normal;font-size:46px;color:#7c5cff;pointer-events:none;animation:lilnote .9s ease-out forwards}
+@keyframes lilnote{to{transform:translateY(-60px) rotate(20deg);opacity:0}}
+.lil-row{position:absolute;left:70px;right:70px;bottom:28px;display:flex;gap:22px;justify-content:center;align-items:center}
+.lil-btn{height:76px;padding:0 34px;border:0;border-radius:26px;background:#7c5cff;color:#fff;font:900 28px system-ui;box-shadow:0 7px 0 #5a3fd1;cursor:pointer}
+.lil-btn:active{transform:translateY(5px);box-shadow:0 2px 0 #5a3fd1}
+.lil-msg{min-width:300px;text-align:center;font-size:30px;font-weight:900}

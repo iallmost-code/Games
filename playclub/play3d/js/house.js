@@ -1,5 +1,5 @@
 // Furniture ("props") and the big two-floor starter house for Block Builder.
-import { B } from './blocks-data.js?v=2';
+import { B } from './blocks-data.js?v=3';
 
 // size = [wide, tall, deep] in blocks. solid props fill their cells with invisible "prop" blocks.
 export const PROPS = {
@@ -15,6 +15,8 @@ export const PROPS = {
   flowerpot: { name: 'Flower pot', size: [1, 1, 1] },
   door: { name: 'Door', size: [1, 2, 1], action: 'door' },
   rug: { name: 'Rug', size: [2, 1, 2], flat: true },
+  campfire: { name: 'Campfire', size: [1, 1, 1], action: 'fire' },
+  fireplace: { name: 'Fireplace', size: [1, 2, 1], action: 'fire' },
 };
 export const PROP_KEYS = Object.keys(PROPS);
 export const BED_COLORS = ['#ff8fc0', '#b48cff', '#7fe0b8', '#7fb6ff', '#ffd166'];
@@ -76,6 +78,7 @@ export function buildBigHouse(w, cx, cz, f) {
   P('couch', hx + 2, f, hz + 5, 2);
   P('rug', hx + 1, f, hz + 2, 0);
   P('lamp', hx + 1, f, hz + 1, 0); P('bookshelf', hx + 4, f, hz + 5, 2); P('flowerpot', hx + 4, f, hz + 1, 0);
+  P('fireplace', hx + 5, f, hz + 5, 2);
   // ---- kitchen (front right)
   P('stove', hx + 9, f, hz + 5, 3); P('fridge', hx + 9, f, hz + 4, 3);
   w.set(hx + 9, f, hz + 3, B.planks); w.set(hx + 9, f, hz + 2, B.planks); P('flowerpot', hx + 9, f + 1, hz + 2, 3);
