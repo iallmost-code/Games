@@ -1,5 +1,5 @@
 // Block types. Tile names match the Blender-rendered atlas (assets/atlas.webp).
-export const TILES = ['grass_top', 'grass_side', 'dirt', 'stone', 'sand', 'planks', 'log_side', 'log_top', 'leaves', 'glass', 'brick', 'water', 'pink', 'purple', 'sky', 'yellow', 'white', 'orange', 'mint', 'red', 'lava', 'bounce', 'checkpoint', 'finish', 'snow', 'dark', 'gold', 'cloud'];
+export const TILES = ['grass_top', 'grass_side', 'dirt', 'stone', 'sand', 'planks', 'log_side', 'log_top', 'leaves', 'glass', 'brick', 'water', 'pink', 'purple', 'sky', 'yellow', 'white', 'orange', 'mint', 'red', 'lava', 'bounce', 'checkpoint', 'finish', 'snow', 'dark', 'gold', 'cloud', 'gemore'];
 export const ATLAS = { cols: 8, rows: 4, tile: 128, pad: 8 };
 const T = n => TILES.indexOf(n);
 
@@ -32,6 +32,9 @@ const defs = [
   { name: 'Night', key: 'dark', faces: ['dark'] },
   { name: 'Gold', key: 'gold', faces: ['gold'] },
   { name: 'Cloud', key: 'cloud', faces: ['cloud'] },
+  { name: 'Gem rock', key: 'gemore', faces: ['gemore'] },
+  // invisible solid cell under furniture (the furniture model is drawn instead)
+  { name: 'Furniture', key: 'prop', faces: ['white'], see: true, hidden: true },
 ];
 export const B = {};
 export const BLOCKS = defs.map((d, id) => {

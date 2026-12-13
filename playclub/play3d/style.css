@@ -76,3 +76,19 @@ body[data-game=dash] #jump,body[data-game=dash] #stick,body[data-game=dash] #too
 button.pet{border:3px solid transparent;cursor:pointer;font-family:inherit}
 button.pet.on{border-color:#7c5cff;background:#ece6ff}
 @media (max-height:430px){.pets{gap:6px;margin:2px 0 8px}.pet{width:80px;padding:4px;font-size:12px}.pet img{width:46px;height:46px}.pet.unknown b{line-height:46px;height:46px;font-size:30px}}
+.ph{margin:8px 0 4px;font-size:15px;color:#6b5f8f;text-align:left}
+.picker+.ph{margin-top:10px}
+.items{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:4px 0 8px;min-height:30px}
+.item{border:0;border-radius:16px;background:#f3f1fb;padding:10px 14px;font-weight:800;font-size:17px;color:#45307a;display:flex;gap:6px;align-items:center;font-family:inherit;box-shadow:0 3px 0 #d9d4ee}
+.item span{font-size:14px}.item b{background:#7c5cff;color:#fff;border-radius:10px;padding:1px 8px;font-size:14px}
+.recipes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 0 12px}
+.recipe{border:0;border-radius:18px;background:#fff3d6;padding:12px;display:flex;flex-direction:column;gap:4px;font-family:inherit;color:#45307a;box-shadow:0 4px 0 #f0d9a8}
+.recipe b{font-size:18px}.recipe small{font-size:15px;color:#6b5f8f}
+.recipe.cant{opacity:.45}
+.big.gold{background:#ffb020;color:#fff;box-shadow:0 5px 0 #d98a00}
+#stats{flex-wrap:wrap;right:0}
+#sleep{position:absolute;inset:0;z-index:30;background:#0d1236;color:#fff;font-size:44px;font-weight:900;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .8s;pointer-events:none}
+#sleep.on{opacity:1;pointer-events:auto}
+@media (max-width:600px){#stats .opt{display:none}}
+@media (max-height:430px){.item{padding:6px 10px;font-size:15px}.recipe{padding:8px}.recipe b{font-size:15px}.ph{margin:4px 0 2px;font-size:13px}}
+.items .empty{margin:4px 0;color:#7a6fa0;font-weight:600;font-size:15px}

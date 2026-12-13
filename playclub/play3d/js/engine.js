@@ -2,7 +2,7 @@
 // walking character with simple physics, follow camera, laptop and touch controls.
 import * as THREE from 'three';
 import { GLTFLoader } from '../lib/jsm/loaders/GLTFLoader.js';
-import { BLOCKS, ATLAS } from './blocks-data.js';
+import { BLOCKS, ATLAS } from './blocks-data.js?v=2';
 
 export { THREE };
 const IS_TOUCH = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -114,7 +114,8 @@ export class WorldMesh {
     const occ = (x, y, z) => { const b = BLOCKS[w.get(x, y, z)]; return b && !b.see ? 1 : 0; };
     for (let y = 0; y < w.sy; y++) for (let z = cz * c; z < Math.min(w.sz, cz * c + c); z++) for (let x = cx * c; x < Math.min(w.sx, cx * c + c); x++) {
       const id = w.get(x, y, z); if (!id) continue;
-      const b = BLOCKS[id], S = b.see ? sets[1] : sets[0];
+      const b = BLOCKS[id]; if (b.hidden) continue;
+      const S = b.see ? sets[1] : sets[0];
       for (let f = 0; f < 6; f++) {
         const F = FACES[f], [dx, dy, dz] = F.dir, nid = w.get(x + dx, y + dy, z + dz), nb = BLOCKS[nid];
         if (nb && (!nb.see || nid === id)) continue;
@@ -162,7 +163,7 @@ export class WorldMesh {
 export async function loadAssets() {
   const tl = new THREE.TextureLoader(), gl = new GLTFLoader();
   const [atlas, kid, star, flag] = await Promise.all([
-    tl.loadAsync('assets/atlas.webp'),
+    tl.loadAsync('assets/atlas.webp?v=2'),
     gl.loadAsync('assets/kid.glb'), gl.loadAsync('assets/star.glb'), gl.loadAsync('assets/flag.glb'),
   ]);
   atlas.colorSpace = THREE.SRGBColorSpace; atlas.magFilter = THREE.LinearFilter; atlas.minFilter = THREE.LinearMipmapLinearFilter; atlas.anisotropy = 4;

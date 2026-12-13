@@ -1,6 +1,6 @@
 // Street Dash: run down a sunny street, switch lanes, jump and slide, grab coins.
 // Laptop: arrow keys (or WASD), Space jumps. Phone: swipe, or tap left / right / middle.
-import { THREE, loadModels, poof } from './engine.js?v=2';
+import { THREE, loadModels, poof } from './engine.js?v=3';
 
 const LANES = [-2.1, 0, 2.1], BEST_KEY = 'playclub.dash.best', COINS_KEY = 'playclub.dash.coins';
 const SEG = 24, AHEAD = 150, START_SPEED = 8, MAX_SPEED = 17;
