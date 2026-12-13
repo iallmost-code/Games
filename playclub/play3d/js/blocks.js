@@ -1,10 +1,12 @@
 // Block Builder: walk around a little block island and build anything.
-import { VoxelWorld, WorldMesh, stepCharacter, OUTFITS, savedOutfit, THREE, loadModels, tint, poof } from './engine.js?v=2';
-import { B, BLOCKS, BUILDABLE } from './blocks-data.js';
-import { PETS, PET_MODELS, petModel, petPortrait, PetTrain } from './pets.js?v=1';
+import { VoxelWorld, WorldMesh, stepCharacter, OUTFITS, savedOutfit, THREE, loadModels, tint, poof } from './engine.js?v=3';
+import { B, BLOCKS, BUILDABLE } from './blocks-data.js?v=2';
+import { PETS, PET_MODELS, petModel, petPortrait, PetTrain } from './pets.js?v=2';
+import { PROPS, PROP_KEYS, BED_COLORS, axes, propCells, buildBigHouse } from './house.js?v=1';
 
 // v2: a much bigger world. v1 islands (48x30x48) are moved into the middle of a new big world.
 const SX = 128, SY = 32, SZ = 128, WATER = 8, KEY = 'playclub.blocks.world.v2', OLD_KEY = 'playclub.blocks.world.v1', OLD = [48, 30, 48];
+const PROPS_KEY = 'playclub.blocks.props', TIME_KEY = 'playclub.blocks.time', ORE_KEY = 'playclub.blocks.ores';
 const MOBS_KEY = 'playclub.blocks.grumps', BONKS_KEY = 'playclub.blocks.bonks', HOME_KEY = 'playclub.blocks.home', CROPS_KEY = 'playclub.blocks.crops', BASKET_KEY = 'playclub.blocks.basket', PETS_KEY = 'playclub.blocks.pets';
 const CROP_KINDS = ['carrot', 'pumpkin', 'berry'], GROW = [18000, 40000]; // sprout -> growing -> ripe (ms)
 
@@ -30,6 +32,7 @@ function generate(w, seed) {
       let id = y < h - 3 ? B.stone : y < h ? B.dirt : B.grass;
       if (h <= WATER + 1 && y >= h - 2) id = B.sand;
       if (h >= 19 && y === h) id = B.snow;
+      if (id === B.stone && y < h - 4 && r() < 0.012) id = B.gemore;
       w.set(x, y, z, id);
     }
     for (let y = h + 1; y <= WATER; y++) w.set(x, y, z, B.water);
@@ -65,9 +68,9 @@ function buildHome(w, cx, cz) {
   let h0 = 0; for (let y = SY - 6; y >= 0; y--) if (w.solidAt(cx, y, cz) && w.get(cx, y, cz) !== B.leaves && w.get(cx, y, cz) !== B.log) { h0 = y; break; }
   h0 = Math.max(WATER + 2, Math.min(16, h0));
   // flatten the yard
-  for (let z = cz - 8; z <= cz + 14; z++) for (let x = cx - 17; x <= cx + 17; x++) {
+  for (let z = cz - 8; z <= cz + 21; z++) for (let x = cx - 17; x <= cx + 17; x++) {
     if (!w.inside(x, 0, z)) continue;
-    const edge = Math.max(Math.abs(x - cx) - 15, z < cz - 6 ? cz - 6 - z : z > cz + 12 ? z - cz - 12 : 0, 0);
+    const edge = Math.max(Math.abs(x - cx) - 15, z < cz - 6 ? cz - 6 - z : z > cz + 19 ? z - cz - 19 : 0, 0);
     for (let y = 0; y < SY - 5; y++) {
       if (y < h0 - edge * 2 - 2) w.set(x, y, z, w.get(x, y, z) || B.stone);
       else if (y < h0) w.set(x, y, z, B.dirt);
@@ -76,29 +79,8 @@ function buildHome(w, cx, cz) {
     }
   }
   const f = h0 + 1; // first floor level
-  // house: 7 wide (x), 6 deep (z), door faces the yard (low z)
-  const hx = cx - 3, hz = cz + 4;
-  for (let z = hz; z < hz + 6; z++) for (let x = hx; x < hx + 7; x++) {
-    w.set(x, h0, z, B.planks);
-    const wall = x === hx || x === hx + 6 || z === hz || z === hz + 5;
-    if (!wall) continue;
-    const corner = (x === hx || x === hx + 6) && (z === hz || z === hz + 5);
-    for (let y = f; y < f + 3; y++) w.set(x, y, z, corner ? B.log : B.planks);
-  }
-  // door gap, windows
-  w.set(cx, f, hz, 0); w.set(cx, f + 1, hz, 0);
-  for (const x of [hx + 1, hx + 5]) w.set(x, f + 1, hz, B.glass);
-  for (const z of [hz + 2, hz + 3]) { w.set(hx, f + 1, z, B.glass); w.set(hx + 6, f + 1, z, B.glass); }
-  w.set(cx, f + 1, hz + 5, B.glass);
-  // roof: three stepped layers
-  for (let k = 0; k < 3; k++) for (let z = hz - 1 + k; z <= hz + 6 - k; z++) for (let x = hx - 1 + k; x <= hx + 7 - k; x++)
-    if (k === 2 || z === hz - 1 + k || z === hz + 6 - k || x === hx - 1 + k || x === hx + 7 - k) w.set(x, f + 3 + k, z, B.red);
-  for (let z = hz + 1; z < hz + 5; z++) for (let x = hx + 1; x < hx + 6; x++) w.set(x, f + 3, z, B.planks); // ceiling
-  // inside: bed, table, lamp
-  w.set(hx + 1, f, hz + 3, B.pink); w.set(hx + 1, f, hz + 4, B.white);
-  w.set(hx + 5, f, hz + 4, B.planks); w.set(hx + 5, f, hz + 3, B.yellow);
   // path to the door
-  for (let z = cz - 2; z < hz; z++) w.set(cx, h0, z, B.sand);
+  for (let z = cz - 2; z < cz + 4; z++) w.set(cx, h0, z, B.sand);
   // farm: fenced plot to the right with dirt rows and a water row
   const fx = cx + 6, fz = cz - 3, FW = 9, FD = 8;
   for (let z = fz; z < fz + FD; z++) for (let x = fx; x < fx + FW; x++) {
@@ -119,26 +101,27 @@ function buildHome(w, cx, cz) {
     if (x === fx + 4 || (x + z) % 2) continue;
     crops.push({ x, y: f, z, kind: CROP_KINDS[(x + z * 3) % 3], t: Date.now() - (z % 3 === 0 ? GROW[1] : z % 3 === 1 ? GROW[0] : 0) });
   }
-  return { home: { x: cx + 0.5, y: f, z: cz - 1.5, pen: [px + 1, pz + 1, px + PW - 2, pz + PD - 2], farm: [fx, fz, fx + FW - 1, fz + FD - 1] }, crops };
+  const house = buildBigHouse(w, cx, cz, f);
+  return { home: { x: cx + 0.5, y: f, z: cz - 1.5, v: 2, cx, cz, bed: house.bed, pen: [px + 1, pz + 1, px + PW - 2, pz + PD - 2], farm: [fx, fz, fx + FW - 1, fz + FD - 1] }, crops, props: house.props };
 }
 function topAt(w, x, z) { for (let y = w.sy - 1; y >= 0; y--) if (w.solidAt(x, y, z)) return y + 1; return 1; }
 
 export async function createGame(ctx) {
   const { stage, assets, player, cam, toast, sound, $, input } = ctx;
-  const models = await loadModels(['grump', 'crop_sprout', 'crop_grow', 'crop_carrot', 'crop_pumpkin', 'crop_berry', 'cow', 'sheep', ...PET_MODELS]);
+  const models = await loadModels(['grump', 'crop_sprout', 'crop_grow', 'crop_carrot', 'crop_pumpkin', 'crop_berry', 'cow', 'sheep', 'fish', ...PROP_KEYS, ...PET_MODELS]);
   const world = new VoxelWorld(SX, SY, SZ, { edgeSolid: true });
   const mesh = new WorldMesh(world, stage.scene, assets.atlas);
   let ok = false, moved = false;
   try { const saved = localStorage.getItem(KEY); if (saved) { world.load(saved); ok = true; } } catch { ok = false; }
-  let home = null, crops = [];
-  try { home = JSON.parse(localStorage.getItem(HOME_KEY)); crops = JSON.parse(localStorage.getItem(CROPS_KEY)) || []; } catch { home = null; crops = []; }
+  let home = null, crops = [], props = [];
+  try { home = JSON.parse(localStorage.getItem(HOME_KEY)); crops = JSON.parse(localStorage.getItem(CROPS_KEY)) || []; props = JSON.parse(localStorage.getItem(PROPS_KEY)) || []; } catch { home = null; crops = []; props = []; }
   function newWorld(fromOld) {
     generate(world, (Date.now() & 0xffff) + 1);
     if (fromOld) bringOver(world, fromOld);
     // the house and farm go in the middle, or just north of an island that was brought over
-    const made = buildHome(world, SX / 2, fromOld ? (SZ - OLD[2]) / 2 - 15 : SZ / 2);
-    home = made.home; crops = made.crops;
-    localStorage.setItem(HOME_KEY, JSON.stringify(home)); localStorage.setItem(CROPS_KEY, JSON.stringify(crops));
+    const made = buildHome(world, SX / 2, fromOld ? (SZ - OLD[2]) / 2 - 22 : SZ / 2);
+    home = made.home; crops = made.crops; props = made.props;
+    localStorage.setItem(HOME_KEY, JSON.stringify(home)); localStorage.setItem(CROPS_KEY, JSON.stringify(crops)); localStorage.setItem(PROPS_KEY, JSON.stringify(props));
   }
   if (!ok) {
     let old = null; try { old = localStorage.getItem(OLD_KEY); } catch {}
@@ -152,13 +135,14 @@ export async function createGame(ctx) {
   // ---- saving
   let saveTimer = 0;
   const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => {
-    try { localStorage.setItem(KEY, world.serialize()); } catch { toast('This device is out of room to save.'); } }, 700); };
+    try { localStorage.setItem(KEY, world.serialize()); localStorage.setItem(TIME_KEY, dayT.toFixed(4)); } catch { toast('This device is out of room to save.'); } }, 700); };
 
   if (moved || !ok) save();
 
   // ---- tools: build / break + hotbar
-  let mode = 'build', slots = ['seeds', 'grass', 'planks', 'glass', 'pink', 'purple'], sel = 0;
-  const slotName = k => k === 'seeds' ? 'Seeds' : BLOCKS[B[k]].name + ' block';
+  let mode = 'build', slots = ['seeds', 'grass', 'planks', 'p:bed', 'p:chest', 'rod'], sel = 0;
+  const slotName = k => k === 'seeds' ? 'Seeds' : k === 'rod' ? 'Fishing rod' : k.startsWith('p:') ? PROPS[k.slice(2)].name : BLOCKS[B[k]].name + ' block';
+  const slotIcon = k => k === 'rod' ? 'p_rod' : k.startsWith('p:') ? 'p_' + k.slice(2) : k;
   const tools = $('tools');
   const shownSlots = () => innerWidth < 600 ? 3 : slots.length;
   addEventListener('resize', () => drawTools());
@@ -171,27 +155,30 @@ export async function createGame(ctx) {
     const vis = shownSlots(); if (sel >= vis) sel = vis - 1;
     slots.slice(0, vis).forEach((k, i) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'slot' + (i === sel && mode === 'build' ? ' on' : '');
-      b.innerHTML = `<img src="assets/icons/${k}.png" alt="">`; b.setAttribute('aria-label', slotName(k));
+      b.innerHTML = `<img src="assets/icons/${slotIcon(k)}.png" alt="">`; b.setAttribute('aria-label', slotName(k));
       b.onclick = () => { sel = i; mode = 'build'; drawTools(); };
       tools.append(b);
     });
     const more = document.createElement('button'); more.type = 'button'; more.className = 'slot'; more.innerHTML = '<b style="font-size:30px;color:#45307a">＋</b>';
-    more.setAttribute('aria-label', 'More blocks'); more.onclick = picker; tools.append(more);
+    more.setAttribute('aria-label', 'More blocks and furniture'); more.onclick = picker; tools.append(more);
   }
   function picker() {
     ctx.paused = true; const p = $('panel'); p.hidden = false;
-    p.innerHTML = '<div class="card"><h1>Pick a block</h1><div class="picker"></div><div class="row"><button class="big soft" type="button">Done</button></div></div>';
-    const grid = p.querySelector('.picker');
-    for (const k of ['seeds', ...BUILDABLE]) {
-      const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<img src="assets/icons/${k}.png" alt="">`; b.setAttribute('aria-label', slotName(k));
-      b.onclick = () => { const i = slots.indexOf(k), vis = shownSlots(); if (i < 0 || i >= vis) { const t = Math.min(sel, vis - 1); if (i >= 0) slots[i] = slots[t]; slots[t] = k; sel = t; } else sel = i; mode = 'build'; close(); };
-      grid.append(b);
+    p.innerHTML = '<div class="card"><h1>Pick something</h1><h3 class="ph">Tools</h3><div class="picker" data-g="tools"></div><h3 class="ph">Furniture</h3><div class="picker" data-g="props"></div><h3 class="ph">Blocks</h3><div class="picker" data-g="blocks"></div><div class="row"><button class="big soft" type="button">Done</button></div></div>';
+    const groups = { tools: ['seeds', 'rod'], props: PROP_KEYS.map(k => 'p:' + k), blocks: BUILDABLE };
+    for (const [g, list] of Object.entries(groups)) {
+      const grid = p.querySelector(`[data-g="${g}"]`);
+      for (const k of list) {
+        const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<img src="assets/icons/${slotIcon(k)}.png" alt="">`; b.setAttribute('aria-label', slotName(k)); b.title = slotName(k);
+        b.onclick = () => { const i = slots.indexOf(k), vis = shownSlots(); if (i < 0 || i >= vis) { const t = Math.min(sel, vis - 1); if (i >= 0) slots[i] = slots[t]; slots[t] = k; sel = t; } else sel = i; mode = 'build'; close(); };
+        grid.append(b);
+      }
     }
     const close = () => { p.hidden = true; ctx.paused = false; drawTools(); };
     p.querySelector('.big').onclick = close;
   }
   drawTools();
-  $('hint').textContent = 'Arrows: walk · Space: jump · Click: build · Right-click: break · F: bonk · Drag: look';
+  $('hint').textContent = 'Arrows: walk · Space: jump · Click: build or use · Right-click: break · F: bonk · Drag: look';
   addEventListener('keydown', e => {
     if (ctx.paused) return;
     const n = +e.key; if (n >= 1 && n <= slots.length) { sel = n - 1; mode = 'build'; drawTools(); }
@@ -205,6 +192,23 @@ export async function createGame(ctx) {
     const r = stage.renderer.domElement.getBoundingClientRect();
     ray.setFromCamera({ x: ((cx - r.left) / r.width) * 2 - 1, y: -((cy - r.top) / r.height) * 2 + 1 }, stage.camera);
     const hit = world.raycast(ray.ray.origin, ray.ray.direction, 45);
+    const breakingNow = btn === 'alt' || mode === 'break';
+    // furniture: doors, chests, beds, the stove and lamps do something when tapped
+    const pHit = propObjs.size ? ray.intersectObjects([...propObjs.values()], true)[0] : null;
+    if (pHit && (!hit || pHit.distance <= hit.t + 0.6)) {
+      let o = pHit.object; while (o && !o.userData.prop) o = o.parent;
+      const pr = o?.userData.prop;
+      if (pr && pHit.distance < 14) {
+        if (breakingNow) { removeProp(pr); sound.play('break'); mesh.update(); save(); return; }
+        if (PROPS[pr.k].action) { propAction(pr); return; }
+      }
+    }
+    // fishing: tap the water
+    if (!breakingNow && slots[sel] === 'rod') {
+      const wHit = world.raycast(ray.ray.origin, ray.ray.direction, 45, id => id > 0);
+      if (wHit && world.get(wHit.x, wHit.y, wHit.z) === B.water) { castLine(wHit); return; }
+      toast('Tap the water to fish! 🎣', 1300); return;
+    }
     // crops, farm animals and pets first
     const things = [...cropObjs.map(c => c.m), ...animals.map(a => a.root), ...train.list.map(p => p.m)];
     const tHit = things.length ? ray.intersectObjects(things, true)[0] : null;
@@ -223,7 +227,10 @@ export async function createGame(ctx) {
     const breaking = btn === 'alt' || mode === 'break';
     if (breaking) {
       if (hit.y === 0) return toast('That is the bottom of the world!');
+      const was = world.get(hit.x, hit.y, hit.z);
+      if (was === B.prop) { const pr = propAt(hit.x, hit.y, hit.z); if (pr) { removeProp(pr); sound.play('break'); mesh.update(); save(); } return; }
       world.set(hit.x, hit.y, hit.z, 0);
+      if (was === B.gemore) { addItem('gem'); poof(stage.scene, new THREE.Vector3(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5), 0xff8fd8, 14); sound.play('coin'); toast('💎 You found a gem!', 1300); }
       removeCropAt(hit.x, hit.y + 1, hit.z); removeCropAt(hit.x, hit.y, hit.z);
       sound.play('break');
     } else {
@@ -237,6 +244,7 @@ export async function createGame(ctx) {
         if (world.get(x, y, z)) return;
         plant(x, y, z); return;
       }
+      if (slots[sel].startsWith('p:')) { placeProp(slots[sel].slice(2), x, y, z); return; }
       if (x + 1 > p.x - hw && x < p.x + hw && z + 1 > p.z - hw && z < p.z + hw && y + 1 > p.y && y < p.y + player.h) return;
       world.set(x, y, z, B[slots[sel]]);
       sound.play('place');
@@ -323,6 +331,197 @@ export async function createGame(ctx) {
     p.querySelector('[data-go]').onclick = () => { p.hidden = true; placePets(); ctx.paused = false; if (petIds.length) toast('Your pets will follow you!', 1600); drawStats(); };
   }
 
+  // ---- furniture: models on top of invisible solid cells
+  const propObjs = new Map(), cellProp = new Map();
+  const ck = (x, y, z) => x + ',' + y + ',' + z;
+  const saveProps = () => { try { localStorage.setItem(PROPS_KEY, JSON.stringify(props)); } catch {} };
+  const propAt = (x, y, z) => cellProp.get(ck(x, y, z));
+  function propMesh(p) {
+    const d = PROPS[p.k], m = models[p.k].clone(true), { fx, fz, rx, rz } = axes(p.r), [w, , dep] = d.size;
+    m.traverse(o => { if (o.isMesh) o.material = o.material.clone(); });
+    if (p.k === 'bed' && p.c) tint(m, 'blanket', p.c);
+    m.position.set(p.x + 0.5 + rx * (w - 1) / 2 - fx * (dep - 1) / 2, p.y, p.z + 0.5 + rz * (w - 1) / 2 - fz * (dep - 1) / 2);
+    m.rotation.y = Math.atan2(fx, fz);
+    if (p.k === 'door' && p.open) { m.rotation.y += Math.PI / 2; m.position.x += -rx * 0.42 - fx * 0.42; m.position.z += -rz * 0.42 - fz * 0.42; }
+    if (p.k === 'lamp') m.traverse(o => { if (o.isMesh && o.material.name === 'shade') o.material.emissiveIntensity = p.off ? 0 : 1; });
+    m.userData.prop = p; return m;
+  }
+  function showProp(p) { const old = propObjs.get(p); if (old) stage.scene.remove(old); const m = propMesh(p); stage.scene.add(m); propObjs.set(p, m); }
+  function setCells(p, on) {
+    const solid = !PROPS[p.k].flat && !(p.k === 'door' && p.open);
+    for (const [x, y, z] of propCells(p)) {
+      if (on) { cellProp.set(ck(x, y, z), p); if (solid) world.set(x, y, z, B.prop); else if (world.get(x, y, z) === B.prop) world.set(x, y, z, 0); }
+      else { cellProp.delete(ck(x, y, z)); if (world.get(x, y, z) === B.prop) world.set(x, y, z, 0); }
+    }
+  }
+  function addProp(p) { props.push(p); setCells(p, true); showProp(p); }
+  function removeProp(p) {
+    setCells(p, false); const m = propObjs.get(p); if (m) stage.scene.remove(m); propObjs.delete(p); props.splice(props.indexOf(p), 1);
+    if (p.items) for (const [k, n] of Object.entries(p.items)) addItem(k, n, true); // what was inside goes to the bag
+    saveProps(); drawStats();
+  }
+  function loadProps() { for (const m of propObjs.values()) stage.scene.remove(m); propObjs.clear(); cellProp.clear(); for (const p of props) { setCells(p, true); showProp(p); } }
+  function placeProp(k, x, y, z) {
+    const dx = player.pos.x - (x + 0.5), dz = player.pos.z - (z + 0.5);
+    const r = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 1 : 3) : (dz > 0 ? 0 : 2);
+    const p = { k, x, y, z, r }; if (k === 'bed') p.c = BED_COLORS[props.filter(q => q.k === 'bed').length % BED_COLORS.length];
+    if (k === 'chest' || k === 'fridge') p.items = {};
+    for (const [cx, cy, cz] of propCells(p)) {
+      if (!world.inside(cx, cy, cz) || world.get(cx, cy, cz) || propAt(cx, cy, cz) || cropAt(cx, cy, cz)) return toast('There is not enough room there.', 1300);
+      if (!PROPS[k].flat && cx + 1 > player.pos.x - player.hw && cx < player.pos.x + player.hw && cz + 1 > player.pos.z - player.hw && cz < player.pos.z + player.hw && cy + 1 > player.pos.y && cy < player.pos.y + player.h) return;
+    }
+    addProp(p); sound.play('place'); mesh.update(); saveProps(); save();
+  }
+  function propAction(p) {
+    const a = PROPS[p.k].action;
+    if (a === 'door') { p.open = !p.open; setCells(p, true); showProp(p); sound.play('swoosh'); mesh.update(); saveProps(); save(); }
+    else if (a === 'lamp') { p.off = !p.off; showProp(p); sound.play('place'); saveProps(); }
+    else if (a === 'store') storePanel(p);
+    else if (a === 'cook') cookPanel();
+    else if (a === 'sleep') sleep(p);
+  }
+
+  // ---- the bag: crops, fish, gems and food you cooked
+  const ITEMS = {
+    carrot: ['🥕', 'Carrot'], pumpkin: ['🎃', 'Pumpkin'], berry: ['🍓', 'Strawberry'], fish: ['🐟', 'Fish'], gem: ['💎', 'Gem'],
+    soup: ['🥣', 'Carrot soup', true], pie: ['🥧', 'Pumpkin pie', true], jam: ['🍯', 'Berry jam', true], dinner: ['🍽️', 'Fish dinner', true],
+  };
+  const RECIPES = [['soup', { carrot: 2 }], ['pie', { pumpkin: 1, berry: 1 }], ['jam', { berry: 3 }], ['dinner', { fish: 1, carrot: 1 }]];
+  function addItem(k, n = 1, quiet) { basket[k] = (basket[k] || 0) + n; localStorage.setItem(BASKET_KEY, JSON.stringify(basket)); if (!quiet) drawStats(); }
+  const bagCount = () => Object.values(basket).reduce((a, b) => a + (b || 0), 0);
+  const chip = (k, n) => `<button type="button" class="item" data-k="${k}">${ITEMS[k][0]} <span>${ITEMS[k][1]}</span> <b>${n}</b></button>`;
+  const listOf = obj => Object.entries(obj).filter(([k, n]) => n > 0 && ITEMS[k]);
+  function bagPanel() {
+    ctx.paused = true; const p = $('panel'); p.hidden = false;
+    const draw = () => {
+      const have = listOf(basket);
+      p.innerHTML = `<div class="card"><h1>🎒 Your bag</h1>${have.length ? '<p class="sub">Tap food to eat it. Food fills up your hearts.</p>' : '<p class="sub">Your bag is empty. Pick crops, catch fish and dig for gems!</p>'}
+        <div class="items">${have.map(([k, n]) => chip(k, n)).join('')}</div><div class="row"><button class="big" data-go type="button">Done</button></div></div>`;
+      p.querySelectorAll('.item').forEach(b => b.onclick = () => {
+        const k = b.dataset.k;
+        if (ITEMS[k][2]) { basket[k]--; localStorage.setItem(BASKET_KEY, JSON.stringify(basket)); hearts = 3; sound.play('win'); toast(`Yum! ${ITEMS[k][0]} Hearts are full.`, 1400); draw(); }
+        else toast(k === 'gem' ? 'So sparkly! Keep it safe in a chest.' : 'Cook it on the stove to make food!', 1400);
+      });
+      p.querySelector('[data-go]').onclick = () => { p.hidden = true; ctx.paused = false; drawStats(); };
+    };
+    draw();
+  }
+  function storePanel(chest) {
+    ctx.paused = true; chest.items = chest.items || {}; const p = $('panel'); p.hidden = false; sound.play('place');
+    const name = PROPS[chest.k].name;
+    const draw = () => {
+      const inside = listOf(chest.items), have = listOf(basket);
+      p.innerHTML = `<div class="card"><h1>${chest.k === 'fridge' ? '🧊' : '📦'} ${name}</h1>
+        <h3 class="ph">Inside the ${name.toLowerCase()} (tap to take)</h3><div class="items" data-from="chest">${inside.length ? inside.map(([k, n]) => chip(k, n)).join('') : '<p class="empty">Nothing in here yet.</p>'}</div>
+        <h3 class="ph">Your bag (tap to put in)</h3><div class="items" data-from="bag">${have.length ? have.map(([k, n]) => chip(k, n)).join('') : '<p class="empty">Your bag is empty.</p>'}</div>
+        <div class="row"><button class="big soft" data-all type="button">Take everything</button><button class="big" data-go type="button">Done</button></div></div>`;
+      p.querySelectorAll('[data-from="chest"] .item').forEach(b => b.onclick = () => { const k = b.dataset.k; chest.items[k]--; addItem(k, 1, true); sound.play('coin'); draw(); });
+      p.querySelectorAll('[data-from="bag"] .item').forEach(b => b.onclick = () => { const k = b.dataset.k; basket[k]--; chest.items[k] = (chest.items[k] || 0) + 1; localStorage.setItem(BASKET_KEY, JSON.stringify(basket)); sound.play('place'); draw(); });
+      p.querySelector('[data-all]').onclick = () => { for (const [k, n] of listOf(chest.items)) { addItem(k, n, true); chest.items[k] = 0; } sound.play('coin'); draw(); };
+      p.querySelector('[data-go]').onclick = () => { p.hidden = true; ctx.paused = false; saveProps(); drawStats(); };
+      saveProps();
+    };
+    draw();
+  }
+  function cookPanel() {
+    ctx.paused = true; const p = $('panel'); p.hidden = false;
+    const draw = () => {
+      p.innerHTML = `<div class="card"><h1>🍳 Cooking</h1><p class="sub">Use what is in your bag to cook yummy food.</p><div class="recipes"></div><div class="row"><button class="big" data-go type="button">Done</button></div></div>`;
+      const list = p.querySelector('.recipes');
+      for (const [out, need] of RECIPES) {
+        const can = Object.entries(need).every(([k, n]) => (basket[k] || 0) >= n);
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'recipe' + (can ? '' : ' cant'); b.disabled = !can;
+        b.innerHTML = `<b>${ITEMS[out][0]} ${ITEMS[out][1]}</b><small>${Object.entries(need).map(([k, n]) => `${n} ${ITEMS[k][0]}`).join(' + ')}</small>`;
+        b.onclick = () => { for (const [k, n] of Object.entries(need)) basket[k] -= n; addItem(out, 1, true); sound.play('win'); toast(`You made ${ITEMS[out][1]}! ${ITEMS[out][0]}`, 1500); draw(); };
+        list.append(b);
+      }
+      p.querySelector('[data-go]').onclick = () => { p.hidden = true; ctx.paused = false; drawStats(); };
+    };
+    draw();
+  }
+
+  // ---- day and night
+  let dayT = 0.05; try { const t = +localStorage.getItem(TIME_KEY); if (t >= 0 && t < 1) dayT = t; } catch {}
+  const DAY_LEN = 480; // seconds for a whole day
+  const hemi = stage.scene.children.find(o => o.isHemisphereLight), sun = stage.scene.children.find(o => o.isDirectionalLight);
+  const skyDay = new THREE.Color('#8fd3ff'), skyNight = new THREE.Color('#1d2a5c'), tmpC = new THREE.Color();
+  const stars = (() => { const g = new THREE.BufferGeometry(), pts = [];
+    for (let i = 0; i < 500; i++) { const a = Math.random() * Math.PI * 2, e = 0.12 + Math.random() * 1.3, r = 180; pts.push(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r); }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    const m = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+    stage.dome.add(m); return m; })();
+  const lampLights = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight(0xffd27a, 0, 10, 1.4); stage.scene.add(l); return l; });
+  const daylight = t => t < 0.6 ? 1 : t < 0.7 ? 1 - (t - 0.6) / 0.1 * 0.8 : t < 0.93 ? 0.2 : 0.2 + (t - 0.93) / 0.07 * 0.8;
+  let lampT = 0;
+  function updateSky(dt) {
+    dayT = (dayT + dt / DAY_LEN) % 1;
+    const L = daylight(dayT);
+    if (hemi) { hemi.intensity = 2.3 * (0.14 + 0.86 * L); hemi.color.setRGB(0.92 - 0.3 * (1 - L), 0.96 - 0.2 * (1 - L), 1); } if (sun) sun.intensity = 2.0 * L * L;
+    tmpC.copy(skyNight).lerp(skyDay, L); stage.scene.fog.color.copy(tmpC);
+    const m = 0.035 + 0.965 * L * L; stage.dome.material.color.setRGB(m * 0.8, m * 0.95, Math.min(1, m * 1.9));
+    stars.material.opacity = Math.max(0, 1 - L * 1.6);
+    if ((lampT -= dt) <= 0) { lampT = 0.5;
+      const lit = props.filter(p => p.k === 'lamp' && !p.off).map(p => ({ p, d: Math.hypot(p.x - player.pos.x, p.z - player.pos.z) })).sort((a, b) => a.d - b.d).slice(0, 4);
+      lampLights.forEach((l, i) => { const q = lit[i]; if (q) { l.position.set(q.p.x + 0.5, q.p.y + 1.1, q.p.z + 0.5); l.userData.on = true; } else l.userData.on = false; });
+    }
+    lampLights.forEach(l => { l.intensity = l.userData.on ? (1 - L) * 6 : 0; });
+    const icon = L > 0.5 ? '☀️' : '🌙'; const el = document.getElementById('b-time'); if (el && el.textContent !== icon) el.textContent = icon;
+  }
+  function sleep(bed) {
+    if (daylight(dayT) > 0.6) { toast('Beds are for night time. Come back when it gets dark! 🌙', 2200); return; }
+    ctx.paused = true; const z = document.createElement('div'); z.id = 'sleep'; z.textContent = 'Z z z …'; document.getElementById('game').append(z);
+    requestAnimationFrame(() => z.classList.add('on'));
+    setTimeout(() => { dayT = 0.02; save(); }, 1300);
+    setTimeout(() => { z.classList.remove('on'); setTimeout(() => z.remove(), 900); ctx.paused = false; hearts = 3; drawStats(); toast('Good morning! ☀️', 1600); }, 2200);
+  }
+
+  // ---- fishing
+  let fishing = null;
+  const bobGeo = new THREE.SphereGeometry(0.13, 12, 8), bobMat = new THREE.MeshLambertMaterial({ color: 0xff4f7a });
+  function castLine(h) {
+    if (fishing) return;
+    if (Math.hypot(h.x + 0.5 - player.pos.x, h.z + 0.5 - player.pos.z) > 14) return toast('Walk closer to the water!', 1200);
+    let y = h.y; while (world.get(h.x, y + 1, h.z) === B.water) y++;
+    const bob = new THREE.Mesh(bobGeo, bobMat); bob.position.set(h.x + 0.5, y + 0.95, h.z + 0.5); stage.scene.add(bob);
+    const lg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]); const line = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: 0xffffff })); stage.scene.add(line);
+    fishing = { bob, line, t: 0, wait: 1.8 + Math.random() * 2.5, y0: bob.position.y };
+    player.swing(); sound.play('swoosh'); toast('Wait for a bite… 🎣', 1200);
+  }
+  function endFishing() { if (!fishing) return; stage.scene.remove(fishing.bob, fishing.line); fishing = null; }
+  function updateFishing(dt) {
+    if (!fishing) return; const f = fishing; f.t += dt;
+    const hand = player.pos.clone().add(new THREE.Vector3(0, 1.3, 0));
+    f.line.geometry.setFromPoints([hand, f.bob.position]);
+    if (hand.distanceTo(f.bob.position) > 18) { endFishing(); toast('The fish got away. Try again!', 1200); return; }
+    if (f.t < f.wait) { f.bob.position.y = f.y0 + Math.sin(f.t * 3) * 0.05; return; }
+    // a bite! the fish jumps out and lands in your bag
+    const fish = models.fish.clone(true); tint(fish, 'fish', ['#6cc8ff', '#ff8fc0', '#ffcc33', '#7fe0b8'][Math.floor(Math.random() * 4)]);
+    const from = f.bob.position.clone(); fish.position.copy(from); fish.scale.setScalar(1.6); stage.scene.add(fish);
+    poof(stage.scene, from, 0xbfe8ff, 10); sound.play('bounce'); endFishing();
+    const t0 = performance.now(); const fly = () => { const t = (performance.now() - t0) / 1000; const k = Math.min(1, t / 0.7), to = player.pos.clone().add(new THREE.Vector3(0, 1.2, 0));
+      fish.position.lerpVectors(from, to, k); fish.position.y += Math.sin(k * Math.PI) * 2.2; fish.rotation.x += 0.3;
+      if (k < 1) requestAnimationFrame(fly); else { stage.scene.remove(fish); addItem('fish'); sound.play('coin'); toast('You caught a fish! 🐟', 1400); } };
+    requestAnimationFrame(fly);
+  }
+
+  // ---- a free upgrade: swap the little starter house for the big one
+  function upgradeHouse() {
+    const cx = home.cx ?? Math.floor(home.x), cz = home.cz ?? Math.round(home.z + 1.5);
+    const before = props.slice(); for (const p of before) { const cs = propCells(p); if (cs.some(([x, , z]) => x >= cx - 6 && x <= cx + 6 && z >= cz + 3 && z <= cz + 17)) { setCells(p, false); const m = propObjs.get(p); if (m) stage.scene.remove(m); propObjs.delete(p); props.splice(props.indexOf(p), 1); } }
+    const house = buildBigHouse(world, cx, cz, home.y);
+    for (const p of house.props) addProp(p);
+    home.v = 2; home.cx = cx; home.cz = cz; home.bed = house.bed; localStorage.setItem(HOME_KEY, JSON.stringify(home));
+    mesh.update(999); saveProps(); save();
+  }
+  // gem rocks hidden in old worlds too (only inside solid stone, so nothing they built changes)
+  if (!localStorage.getItem(ORE_KEY)) {
+    for (let y = 2; y < SY - 8; y++) for (let z = 1; z < SZ - 1; z++) for (let x = 1; x < SX - 1; x++) {
+      if (world.get(x, y, z) !== B.stone || Math.random() > 0.012) continue;
+      if (world.get(x + 1, y, z) && world.get(x - 1, y, z) && world.get(x, y + 1, z) && world.get(x, y - 1, z) && world.get(x, y, z + 1) && world.get(x, y, z - 1)) world.set(x, y, z, B.gemore);
+    }
+    localStorage.setItem(ORE_KEY, '1'); world.markAllDirty(); mesh.update(999); save();
+  }
+
   // ---- Grumps: grumpy puffballs. Two bonks and they go poof. They only bump you.
   const COLORS = ['#8fd16a', '#b48cff', '#ffa45c', '#6cc8ff', '#ff8fc0'];
   const grumps = [], MAX_GRUMPS = 5;
@@ -332,10 +531,9 @@ export async function createGame(ctx) {
   let bonks = +localStorage.getItem(BONKS_KEY) || 0, hearts = 3, hurtT = 0, regenT = 0, spawnT = 2;
   const stats = $('stats');
   function drawStats() {
-    const picked = basket.carrot + basket.pumpkin + basket.berry;
-    stats.innerHTML = (grumpsOn ? `<div class="pill" id="b-hearts" aria-label="${hearts} hearts">${'❤️'.repeat(hearts)}${'🤍'.repeat(3 - hearts)}</div><div class="pill" aria-label="${bonks} Grumps bonked">💥 ${bonks}</div>` : '')
-      + `<div class="pill" aria-label="${picked} crops picked">🧺 ${picked}</div><button class="pill" id="b-pets" type="button">🐾 Pets</button>`;
-    $('b-pets').onclick = petsPanel;
+    stats.innerHTML = (grumpsOn ? `<div class="pill" id="b-hearts" aria-label="${hearts} hearts">${'❤️'.repeat(hearts)}${'🤍'.repeat(3 - hearts)}</div><div class="pill opt" aria-label="${bonks} Grumps bonked">💥 ${bonks}</div>` : '')
+      + `<button class="pill" id="b-bag" type="button" aria-label="Bag, ${bagCount()} things">🎒 ${bagCount()}</button><button class="pill" id="b-pets" type="button">🐾 Pets</button><div class="pill opt" id="b-time" aria-label="Day or night">${daylight(dayT) > 0.5 ? '☀️' : '🌙'}</div>`;
+    $('b-pets').onclick = petsPanel; $('b-bag').onclick = bagPanel;
   }
   drawStats();
   const surface = (x, z) => { const xi = Math.floor(x), zi = Math.floor(z); const t = topAt(world, xi, zi); return { y: t, wet: world.get(xi, t, zi) === B.water || world.get(xi, t - 1, zi) === B.water }; };
@@ -410,9 +608,12 @@ export async function createGame(ctx) {
   // ---- start panel
   function menu() {
     ctx.paused = true; const p = $('panel'); p.hidden = false;
-    p.innerHTML = `<div class="card"><h1>Block Builder</h1><p class="sub">Your house, farm and pets are waiting. Build anything, grow veggies, and bonk the grumpy Grumps.</p>
+    p.innerHTML = `<div class="card"><h1>Block Builder</h1><p class="sub">Your house, farm and pets are waiting. Build, grow veggies, cook, fish, dig for gems, and bonk the grumpy Grumps.</p>
       <p class="pick" style="margin-bottom:4px">Pick your player</p><div class="row outfits"></div>
-      <div class="row"><button class="big" data-go type="button">Play</button><button class="big soft" data-mobs type="button"></button><button class="big soft" data-new type="button">New world</button></div></div>`;
+      <div class="row"><button class="big" data-go type="button">Play</button><button class="big soft" data-mobs type="button"></button><button class="big soft" data-new type="button">New world</button></div>
+      ${home && home.v !== 2 ? '<div class="row"><button class="big gold" data-house type="button">🏠 Get the big house</button></div>' : ''}</div>`;
+    const hb = p.querySelector('[data-house]');
+    if (hb) hb.onclick = () => { if (hb.dataset.sure) { upgradeHouse(); p.hidden = true; ctx.paused = false; spawn(); toast('Your big new house is ready! 🏠', 2200); } else { hb.dataset.sure = '1'; hb.textContent = 'This swaps the little house. Tap again'; } };
     const mb = p.querySelector('[data-mobs]');
     const showMobs = () => { mb.textContent = grumpsOn ? 'Grumps: On' : 'Grumps: Off'; mb.setAttribute('aria-pressed', grumpsOn); };
     showMobs(); mb.onclick = () => { grumpsOn = !grumpsOn; localStorage.setItem(MOBS_KEY, grumpsOn ? 'on' : 'off'); if (!grumpsOn) clearGrumps(); hearts = 3; drawStats(); showMobs(); };
@@ -423,26 +624,26 @@ export async function createGame(ctx) {
     p.querySelector('[data-go]').onclick = () => { p.hidden = true; ctx.paused = false; sound.play('check'); toast(input.touch ? 'Tap the ground to build. Tap a Grump to bonk it!' : 'Click the ground to build. Click a Grump to bonk it!', 2600); };
     p.querySelector('[data-new]').onclick = () => {
       const c = p.querySelector('[data-new]');
-      if (c.dataset.sure) { newWorld(null); mesh.update(999); resetFarm(); spawn(); save(); p.hidden = true; ctx.paused = false; toast('A brand new world!'); clearGrumps(); }
+      if (c.dataset.sure) { newWorld(null); mesh.update(999); loadProps(); resetFarm(); spawn(); save(); p.hidden = true; ctx.paused = false; toast('A brand new world!'); clearGrumps(); }
       else { c.dataset.sure = '1'; c.textContent = 'Sure? Tap again'; }
     };
   }
   menu();
 
-  let farmT = 0; resetFarm(); placePets();
+  let farmT = 0; loadProps(); resetFarm(); placePets();
   const events = {
     jump: () => sound.play('jump'), bounce: () => sound.play('bounce'),
     fall: () => { spawn(); sound.play('fall'); },
   };
   return {
-    world, onTap, get crops() { return crops; }, get home() { return home; }, get basket() { return basket; }, tapCrop, get pets() { return train.list.length; }, get animals() { return animals.length; }, get grumps() { return grumps; }, bonk, spawnGrump, get hearts() { return hearts; }, get bonks() { return bonks; },
+    world, onTap, get props() { return props; }, propAction, upgradeHouse, castLine, get fishing() { return !!fishing; }, get dayT() { return dayT; }, set dayT(v) { dayT = v; }, cookPanel, bagPanel, get crops() { return crops; }, get home() { return home; }, get basket() { return basket; }, tapCrop, get pets() { return train.list.length; }, get animals() { return animals.length; }, get grumps() { return grumps; }, bonk, spawnGrump, get hearts() { return hearts; }, get bonks() { return bonks; },
     update(dt, now) {
       mesh.update(4);
       if (ctx.paused) return;
       const i = input.read(), v = cam.moveVector(i.x, i.y), mv = ctx.bot ? ctx.bot() : { x: v.x, z: v.z, jump: i.jump };
       stepCharacter(player, world, ctx.plats, mv, dt, events);
       updateGrumps(dt, now);
-      updateAnimals(dt); train.update(dt, player);
+      updateAnimals(dt); train.update(dt, player); updateSky(dt); updateFishing(dt);
       if ((farmT += dt) > 1) { farmT = 0; crops.forEach(showCrop); }
       // ripe crops wiggle, and walking over one picks it
       for (const o of cropObjs) if (o.stage === 2) {
