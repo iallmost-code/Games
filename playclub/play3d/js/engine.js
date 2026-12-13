@@ -177,6 +177,33 @@ export const OUTFITS = [
 export function savedOutfit() { const n = +localStorage.getItem('playclub.play3d.outfit'); return n >= 0 && n < OUTFITS.length ? n : 0; }
 
 // ---------------------------------------------------------------- character
+// extra models for one game, from assets/m/<name>.glb
+export async function loadModels(names) {
+  const gl = new GLTFLoader(), out = {};
+  await Promise.all(names.map(async n => { out[n] = (await gl.loadAsync('assets/m/' + n + '.glb')).scene; }));
+  return out;
+}
+// tint every mesh whose material is called `matName` (clones the material)
+export function tint(obj, matName, color) {
+  obj.traverse(m => { if (m.isMesh && m.material.name === matName) { m.material = m.material.clone(); m.material.color.set(color).convertSRGBToLinear(); } });
+}
+// little burst of puffs, cleans itself up
+export function poof(scene, pos, color = 0xffffff, n = 14) {
+  const g = new THREE.SphereGeometry(0.12, 8, 6), parts = [];
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color, transparent: true }));
+    m.position.copy(pos); const a = Math.random() * Math.PI * 2, u = Math.random();
+    m.userData.v = new THREE.Vector3(Math.cos(a) * (1 + u * 2), 2 + Math.random() * 2.5, Math.sin(a) * (1 + u * 2));
+    scene.add(m); parts.push(m);
+  }
+  let t = 0;
+  const tick = () => {
+    t += 1 / 60;
+    for (const m of parts) { m.userData.v.y -= 9 / 60; m.position.addScaledVector(m.userData.v, 1 / 60); m.material.opacity = Math.max(0, 1 - t * 1.6); m.scale.setScalar(1 + t * 1.5); }
+    if (t < 0.65) requestAnimationFrame(tick); else for (const m of parts) { scene.remove(m); m.material.dispose(); }
+  };
+  requestAnimationFrame(tick);
+}
 export class Character {
   constructor(template, outfit) {
     this.root = new THREE.Group();
@@ -199,6 +226,7 @@ export class Character {
     const o = OUTFITS[i] || OUTFITS[0];
     this.model.traverse(m => { if (m.isMesh) { const n = m.material.name; if (o[n]) m.material.color.set(o[n]).convertSRGBToLinear(); } });
   }
+  swing() { this.swingT = 0.32; }
   animate(dt) {
     const sp = Math.hypot(this.vel.x, this.vel.z), P = this.parts;
     this.phase += dt * (4 + sp * 1.6);
@@ -206,6 +234,8 @@ export class Character {
     const air = this.onGround ? 0 : 1;
     if (P.legL) { P.legL.rotation.x = swing + air * 0.35; P.legR.rotation.x = -swing - air * 0.15; }
     if (P.armL) { P.armL.rotation.x = -swing * 0.9 - air * 2.4; P.armR.rotation.x = swing * 0.9 - air * 2.4; P.armL.rotation.z = -air * 0.2; P.armR.rotation.z = air * 0.2; }
+    if (this.swingT > 0 && P.armR) { this.swingT -= dt; const k = Math.max(0, this.swingT) / 0.32; P.armR.rotation.x = -2.6 * Math.sin(k * Math.PI); }
+    if (this.slide > 0 && P.body) { /* lean back for sliding */ }
     const bob = this.onGround ? Math.abs(Math.sin(this.phase)) * 0.03 * Math.min(1, sp / 4) : 0;
     for (const k of ['body', 'head', 'armL', 'armR']) if (P[k]) P[k].position.y = P[k].userData.y0 + bob;
     this.root.position.copy(this.pos);
@@ -385,7 +415,7 @@ export class Input {
         base.style.left = x + 'px'; base.style.top = y + 'px'; base.classList.add('on'); ui.knob.style.transform = 'translate(-50%,-50%)';
         return;
       }
-      this.drags.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: false, button: e.button });
+      this.drags.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: e.timeStamp, moved: false, button: e.button });
     });
     el.addEventListener('pointermove', e => {
       if (e.pointerId === this.stick.id) {
@@ -406,7 +436,7 @@ export class Input {
     const end = e => {
       if (e.pointerId === this.stick.id) { this.stick.id = null; this.stick.x = this.stick.y = 0; base.classList.remove('on'); return; }
       const d = this.drags.get(e.pointerId); if (!d) return; this.drags.delete(e.pointerId);
-      if (e.type === 'pointerup' && !d.moved && performance.now() - d.t < 450 && this.onTap) this.onTap(e.clientX, e.clientY, d.button === 2 ? 'alt' : 'main');
+      if (e.type === 'pointerup' && !d.moved && e.timeStamp - d.t < 450 && this.onTap) this.onTap(e.clientX, e.clientY, d.button === 2 ? 'alt' : 'main');
     };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
     const jb = ui.jump;
@@ -448,6 +478,11 @@ export const sound = {
       if (kind === 'break') tone(140, 60, 0.12, 'sawtooth', 0.1);
       if (kind === 'fall') tone(500, 120, 0.4, 'triangle', 0.12);
       if (kind === 'check') { tone(660, 660, 0.1, 'triangle', 0.12); tone(990, 990, 0.18, 'triangle', 0.12, 0.1); }
+      if (kind === 'bonk') { tone(520, 220, 0.12, 'square', 0.12); tone(260, 180, 0.1, 'triangle', 0.14); }
+      if (kind === 'poof') { tone(700, 1400, 0.18, 'triangle', 0.12); tone(1050, 2100, 0.2, 'sine', 0.1, 0.08); }
+      if (kind === 'oof') tone(300, 150, 0.22, 'triangle', 0.14);
+      if (kind === 'hatch') { tone(600, 900, 0.1, 'triangle', 0.12); tone(900, 1350, 0.12, 'triangle', 0.12, 0.1); tone(1200, 1800, 0.2, 'sine', 0.1, 0.22); }
+      if (kind === 'swoosh') tone(900, 300, 0.12, 'sine', 0.08);
       if (kind === 'win') [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.22, 'triangle', 0.13, i * 0.12));
     } catch {}
   },
