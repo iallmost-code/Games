@@ -1,5 +1,5 @@
 // Pets shared by Egg Hunt and Block Builder: the list, their models, little pictures, and following.
-import { THREE, loadModels, tint } from './engine.js?v=4';
+import { THREE, loadModels, tint } from './engine.js?v=5';
 
 export const PETS = [
   { id: 'bunny-white', kind: 'bunny', name: 'White Bunny', color: '#ffffff' },

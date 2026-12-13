@@ -1,6 +1,6 @@
 // Block Builder's wider world: snowy and desert lands, caves with ore, and a village.
 // Everything here only changes blocks the world came with, so things the kids built stay put.
-import { B, NATURAL } from './blocks-data.js?v=3';
+import { B, NATURAL } from './blocks-data.js?v=4';
 
 const NAT = new Set(NATURAL.map(k => B[k]));
 const SOFT = new Set([B.grass, B.dirt, B.snowgrass, B.sand]);
@@ -64,7 +64,7 @@ export function applyBiomes(w, seed, { water, cloudY, skip }) {
 }
 
 // caves: wiggly tunnels through the stone, a few of them open onto hillsides
-export function carveCaves(w, seed, { water, cloudY, skip }) {
+export function carveCaves(w, seed, { water, cloudY, skip, closed = 16, open = 5, ore = true }) {
   const r = rng(seed + 777);
   const carve = (cx, cy, cz, rad, open) => {
     const R = Math.ceil(rad);
@@ -81,8 +81,8 @@ export function carveCaves(w, seed, { water, cloudY, skip }) {
     }
   };
   const worms = [];
-  for (let i = 0; i < 16; i++) worms.push({ open: false });
-  for (let i = 0; i < 5; i++) worms.push({ open: true });
+  for (let i = 0; i < closed; i++) worms.push({ open: false });
+  for (let i = 0; i < open; i++) worms.push({ open: true });
   for (const wm of worms) {
     let x = 0, z = 0, y = 0, tries = 0;
     do { x = 8 + r() * (w.sx - 16); z = 8 + r() * (w.sz - 16); tries++; }
@@ -93,7 +93,8 @@ export function carveCaves(w, seed, { water, cloudY, skip }) {
     let yaw = r() * Math.PI * 2, pitch = wm.open ? -0.55 : (r() - 0.5) * 0.3;
     const len = 45 + Math.floor(r() * 50);
     for (let s = 0; s < len; s++) {
-      const rad = 1.3 + Math.sin(s * 0.3) * 0.3 + r() * 0.4;
+      // now and then the tunnel opens into a bigger room
+      const rad = (s % 23 === 11 && r() < 0.5 ? 2.9 : 1.3 + Math.sin(s * 0.3) * 0.3 + r() * 0.4);
       carve(x, y, z, rad, wm.open && s < 14);
       x += Math.cos(yaw) * Math.cos(pitch); z += Math.sin(yaw) * Math.cos(pitch); y += Math.sin(pitch);
       yaw += (r() - 0.5) * 0.5; pitch = Math.max(-0.6, Math.min(0.35, pitch * 0.85 + (r() - 0.5) * 0.2));
@@ -103,7 +104,7 @@ export function carveCaves(w, seed, { water, cloudY, skip }) {
     }
   }
   // ore: easy to spot on cave walls, rarer deep in the rock
-  for (let y = 1; y < cloudY - 6; y++) for (let z = 1; z < w.sz - 1; z++) for (let x = 1; x < w.sx - 1; x++) {
+  if (ore) for (let y = 1; y < cloudY - 6; y++) for (let z = 1; z < w.sz - 1; z++) for (let x = 1; x < w.sx - 1; x++) {
     if (w.get(x, y, z) !== B.stone || skip(x, z)) continue;
     const open = !w.get(x + 1, y, z) || !w.get(x - 1, y, z) || !w.get(x, y + 1, z) || !w.get(x, y - 1, z) || !w.get(x, y, z + 1) || !w.get(x, y, z - 1);
     const k = open ? 1 : 0.25, v = r();
