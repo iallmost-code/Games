@@ -36,3 +36,4 @@
 .lil-btn{height:76px;padding:0 34px;border:0;border-radius:26px;background:#7c5cff;color:#fff;font:900 28px system-ui;box-shadow:0 7px 0 #5a3fd1;cursor:pointer}
 .lil-btn:active{transform:translateY(5px);box-shadow:0 2px 0 #5a3fd1}
 .lil-msg{min-width:300px;text-align:center;font-size:30px;font-weight:900}
+.lil-sound{margin-left:auto;font-size:20px}

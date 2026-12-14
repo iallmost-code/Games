@@ -53,11 +53,19 @@ window.createLittleRoom=function(options){
  let actx=null,cleanup=[];const muted=()=>options.getMuted&&options.getMuted();
  const el=(tag,cls,parent=root,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;parent.append(n);return n;};
  const btn=(html,cls,parent,fn)=>{const b=el('button',cls,parent);b.type='button';b.innerHTML=html;b.onclick=fn;return b;};
- function ac(){if(!actx){try{actx=new(window.AudioContext||window.webkitAudioContext)();}catch{}}if(actx&&actx.state==='suspended')actx.resume();return actx;}
+ function ac(){
+  // play as media so an iPhone's silent switch does not hush the music
+  try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';}catch{}
+  if(!actx||actx.state==='closed'){try{actx=new(window.AudioContext||window.webkitAudioContext)();const b=actx.createBuffer(1,1,22050),s=actx.createBufferSource();s.buffer=b;s.connect(actx.destination);s.start(0);}catch{}}
+  // phones pause (or "interrupt") sound when the app was in the background: wake it up again
+  if(actx&&actx.state!=='running')try{actx.resume();}catch{}
+  return actx;}
  function say(text){if(muted())return;try{const u=new SpeechSynthesisUtterance(text);u.rate=0.85;u.pitch=1.2;speechSynthesis.cancel();speechSynthesis.speak(u);}catch{}}
  function chime(notes=[523,659,784,1047]){if(muted()||!ac())return;const t=actx.currentTime;notes.forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type='triangle';o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(0.0001,t+i*0.1);g.gain.exponentialRampToValueAtTime(0.15,t+i*0.1+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+i*0.1+0.35);o.start(t+i*0.1);o.stop(t+i*0.1+0.4);});}
  function stopAll(){cleanup.forEach(f=>f());cleanup=[];try{speechSynthesis.cancel();}catch{}}
- function top(title,back){root.replaceChildren();const h=el('div','lil-top');btn('◀ '+(back?'Little Learners':'Home'),'lil-back',h,()=>{stopAll();back?menu():options.onHome();});el('strong','',h,title);return h;}
+ function top(title,back){root.replaceChildren();const h=el('div','lil-top');btn('◀ '+(back?'Little Learners':'Home'),'lil-back',h,()=>{stopAll();back?menu():options.onHome();});el('strong','',h,title);
+  if(options.setMuted){const s=btn('','lil-back lil-sound',h,()=>{options.setMuted(!muted());show();if(!muted()){ac();chime([660,880]);}});const show=()=>{s.textContent=muted()?'🔇 Sound off':'🔊 Sound on';s.setAttribute('aria-label',muted()?'Sound is off. Tap to turn it on':'Sound is on. Tap to turn it off');};show();}
+  return h;}
 
  // ---- the menu: three huge picture buttons
  function menu(){
@@ -138,7 +146,7 @@ window.createLittleRoom=function(options){
    if(muted()||!ac())return;const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain(),lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2200;
    o.type=type;o.frequency.setValueAtTime(f*2,t);if(k==='frog'){o.frequency.setValueAtTime(f*1.5,t);o.frequency.exponentialRampToValueAtTime(f*2.2,t+0.12);}if(k==='cow'){o.frequency.setValueAtTime(f*1.8,t);o.frequency.linearRampToValueAtTime(f*2,t+0.2);}
    const v=actx.createOscillator(),vg=actx.createGain();v.frequency.value=k==='sheep'?7:5;vg.gain.value=k==='sheep'?14:4;v.connect(vg);vg.connect(o.frequency);v.start(t);v.stop(t+len+0.1);
-   o.connect(lp);lp.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(type==='square'||type==='sawtooth'?0.07:0.18,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+len);o.start(t);o.stop(t+len+0.05);};
+   o.connect(lp);lp.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(type==='square'||type==='sawtooth'?0.13:0.3,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+len);o.start(t);o.stop(t+len+0.05);};
   BAND.forEach(([k,sound],i)=>{const b=btn(`<img src="assets/littles/band_${k}.webp" alt=""><span>${sound}!</span>`,'lil-pad',grid,()=>{playPad(i);if(game)game.press(i);});b.setAttribute('aria-label',k+' says '+sound);pads.push(b);});
   const row=el('div','lil-row');let timers=[];const clear=()=>{timers.forEach(clearTimeout);timers=[];pads.forEach(p=>p.classList.remove('glow'));};cleanup.push(clear);
   btn('🎵 Play a song','lil-btn',row,()=>{clear();game=null;SONG.forEach((n,i)=>timers.push(setTimeout(()=>{pads.forEach(p=>p.classList.remove('glow'));pads[n].classList.add('glow');playPad(n,0.45);},i*450)));timers.push(setTimeout(clear,SONG.length*450+200));});

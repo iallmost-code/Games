@@ -2,7 +2,7 @@
 // walking character with simple physics, follow camera, laptop and touch controls.
 import * as THREE from 'three';
 import { GLTFLoader } from '../lib/jsm/loaders/GLTFLoader.js';
-import { BLOCKS, ATLAS } from './blocks-data.js?v=4';
+import { BLOCKS, ATLAS } from './blocks-data.js?v=5';
 
 export { THREE };
 const IS_TOUCH = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -484,8 +484,9 @@ export const sound = {
   play(kind) {
     if (this.muted) return;
     try {
-      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-      if (actx.state === 'suspended') actx.resume();
+      try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch {} // iPhone silent switch
+      if (!actx || actx.state === 'closed') actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state !== 'running') actx.resume(); // also wakes sound that a phone "interrupted" in the background
       const t = actx.currentTime, g = actx.createGain(); g.connect(actx.destination);
       const tone = (f0, f1, dur, type = 'sine', vol = 0.18, at = 0) => {
         const o = actx.createOscillator(), gg = actx.createGain(); o.type = type; o.connect(gg); gg.connect(g);
@@ -505,6 +506,7 @@ export const sound = {
       if (kind === 'hatch') { tone(600, 900, 0.1, 'triangle', 0.12); tone(900, 1350, 0.12, 'triangle', 0.12, 0.1); tone(1200, 1800, 0.2, 'sine', 0.1, 0.22); }
       if (kind === 'swoosh') tone(900, 300, 0.12, 'sine', 0.08);
       if (kind === 'piano') { const P = [523, 587, 659, 784, 880, 1047]; let i = Math.floor(Math.random() * 3); for (let k = 0; k < 5; k++) { tone(P[i], P[i], 0.38, 'triangle', 0.12, k * 0.17); i = Math.max(0, Math.min(5, i + [-1, 1, 1, 2, -2][Math.floor(Math.random() * 5)])); } }
+      if (kind === 'dance') [523, 659, 784, 659, 523, 659, 784, 1047, 880, 784, 659, 784].forEach((f, i) => { tone(f, f, 0.18, 'square', 0.06, i * 0.2); if (i % 2 === 0) tone(f / 2, f / 2, 0.15, 'triangle', 0.1, i * 0.2); });
       if (kind === 'win') [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.22, 'triangle', 0.13, i * 0.12));
     } catch {}
   },

@@ -1,10 +1,10 @@
 // Block Builder: walk around a little block island and build anything.
-import { VoxelWorld, WorldMesh, stepCharacter, OUTFITS, savedOutfit, THREE, loadModels, tint, poof } from './engine.js?v=5';
-import { B, BLOCKS, BUILDABLE, SPECIAL } from './blocks-data.js?v=4';
-import { applyBiomes, carveCaves, findVillageSpot, buildVillage, builtMap } from './outdoors.js?v=2';
-import { createLife, HORSE_NAMES } from './life.js?v=2';
-import { PETS, PET_MODELS, petModel, petPortrait, PetTrain } from './pets.js?v=4';
-import { PROPS, PROP_KEYS, BED_COLORS, axes, propCells, buildBigHouse } from './house.js?v=3';
+import { VoxelWorld, WorldMesh, stepCharacter, OUTFITS, savedOutfit, THREE, loadModels, tint, poof } from './engine.js?v=6';
+import { B, BLOCKS, BUILDABLE, SPECIAL } from './blocks-data.js?v=5';
+import { applyBiomes, carveCaves, findVillageSpot, buildVillage, builtMap } from './outdoors.js?v=3';
+import { createLife, HORSE_NAMES } from './life.js?v=3';
+import { PETS, PET_MODELS, petModel, petPortrait, PetTrain } from './pets.js?v=5';
+import { PROPS, PROP_KEYS, BED_COLORS, axes, propCells, buildBigHouse } from './house.js?v=4';
 
 // v3: a 256 x 256 world. v2 worlds (128 x 128) are kept as they were in the middle of the new land,
 // and v1 islands (48x30x48) are moved into the middle of a new world.

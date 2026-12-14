@@ -1,7 +1,7 @@
-import { THREE, makeStage, loadAssets, Character, FollowCam, Input, sound, savedOutfit, placeShadow, IS_TOUCH } from './engine.js?v=5';
+import { THREE, makeStage, loadAssets, Character, FollowCam, Input, sound, savedOutfit, placeShadow, IS_TOUCH } from './engine.js?v=6';
 
 const params = new URLSearchParams(location.search);
-const GAMES = { blocks: './blocks.js?v=7', obby: './obby.js?v=5', dash: './dash.js?v=4', eggs: './eggs.js?v=5', care: './care.js?v=2' };
+const GAMES = { blocks: './blocks.js?v=8', obby: './obby.js?v=6', dash: './dash.js?v=5', eggs: './eggs.js?v=6', care: './care.js?v=3' };
 const which = GAMES[params.get('game')] ? params.get('game') : 'blocks';
 document.body.dataset.game = which;
 if (IS_TOUCH) document.body.classList.add('touch');
