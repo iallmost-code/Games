@@ -1,7 +1,7 @@
 // Block Builder's living world: villagers who trade, horses to ride, weather, and fires to warm up by.
-import { THREE, tint, poof } from './engine.js?v=5';
-import { B, BLOCKS } from './blocks-data.js?v=4';
-import { biomeAt } from './outdoors.js?v=2';
+import { THREE, tint, poof } from './engine.js?v=6';
+import { B, BLOCKS } from './blocks-data.js?v=5';
+import { biomeAt } from './outdoors.js?v=3';
 
 export const JOBS = [
   { id: 'farmer', name: 'Fern', job: 'farmer', icon: '🌾', hat: 'hat_farmer', shirt: '#7fd36f', apron: '#fff6e0', hair: '#6b4226', skin: '#f1c7a1',

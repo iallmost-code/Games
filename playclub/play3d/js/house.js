@@ -1,5 +1,5 @@
 // Furniture ("props") and the big two-floor starter house for Block Builder.
-import { B } from './blocks-data.js?v=4';
+import { B } from './blocks-data.js?v=5';
 
 // size = [wide, tall, deep] in blocks. solid props fill their cells with invisible "prop" blocks.
 export const PROPS = {

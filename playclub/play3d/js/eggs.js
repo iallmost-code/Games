@@ -1,7 +1,7 @@
 // Egg Hunt: walk around a garden, find the eggs, and each one hatches a pet that follows you.
-import { VoxelWorld, WorldMesh, stepCharacter, OUTFITS, savedOutfit, THREE, loadModels, tint, poof } from './engine.js?v=5';
-import { B } from './blocks-data.js?v=4';
-import { PETS, PET_MODELS, petModel as mkPet, petPortrait, PetTrain } from './pets.js?v=4';
+import { VoxelWorld, WorldMesh, stepCharacter, OUTFITS, savedOutfit, THREE, loadModels, tint, poof } from './engine.js?v=6';
+import { B } from './blocks-data.js?v=5';
+import { PETS, PET_MODELS, petModel as mkPet, petPortrait, PetTrain } from './pets.js?v=5';
 
 const SX = 64, SY = 24, SZ = 64, WATER = 7, EGGS = 8, BOOK_KEY = 'playclub.eggs.pets';
 const SHELLS = [['#ffd1e8', '#8a6cff'], ['#d6f0ff', '#ff6fae'], ['#fff1b0', '#3faa5f'], ['#e6dcff', '#ffa94d'], ['#d9f7d4', '#4f8cff'], ['#ffe2c7', '#e8507a']];

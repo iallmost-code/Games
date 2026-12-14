@@ -127,3 +127,8 @@ body[data-game=care] #jump,body[data-game=care] #stick,body[data-game=care] #hin
 #rinse[hidden]{display:none}
 .course.on{outline:4px solid #7c5cff;background:#ece6ff}
 @media(max-width:600px){#b-pets .lbl{display:none}#stats{gap:6px}#stats .pill{padding:0 11px}#b-time .cf{font-size:13px;letter-spacing:-1px}}
+#panel .swatch{width:56px;height:56px;border-radius:16px;border:3px solid #fff;box-shadow:0 3px 0 #d9d4ee;cursor:pointer}
+#panel .swatch.on{border-color:#7c5cff;transform:scale(1.08)}
+#panel .petname{display:block;margin:6px auto 4px;width:min(320px,80%);font:800 26px system-ui,sans-serif;color:#45307a;text-align:center;padding:12px;border-radius:16px;border:3px solid #d9d4ee;outline:none}
+#panel .petname:focus{border-color:#7c5cff}
+@media(max-width:600px){#tools.care{gap:6px}#tools.care .act{width:54px;height:70px;font-size:24px;border-radius:16px}#tools.care .act b{font-size:11px}}

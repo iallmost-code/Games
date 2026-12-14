@@ -1,6 +1,6 @@
 // Block Builder's wider world: snowy and desert lands, caves with ore, and a village.
 // Everything here only changes blocks the world came with, so things the kids built stay put.
-import { B, NATURAL } from './blocks-data.js?v=4';
+import { B, NATURAL } from './blocks-data.js?v=5';
 
 const NAT = new Set(NATURAL.map(k => B[k]));
 const SOFT = new Set([B.grass, B.dirt, B.snowgrass, B.sand]);

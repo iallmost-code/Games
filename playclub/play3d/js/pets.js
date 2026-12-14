@@ -1,5 +1,5 @@
 // Pets shared by Egg Hunt and Block Builder: the list, their models, little pictures, and following.
-import { THREE, loadModels, tint } from './engine.js?v=5';
+import { THREE, loadModels, tint } from './engine.js?v=6';
 
 export const PETS = [
   { id: 'bunny-white', kind: 'bunny', name: 'White Bunny', color: '#ffffff' },
@@ -14,8 +14,23 @@ export const PETS = [
   { id: 'frog-green', kind: 'frog', name: 'Lily Frog', color: '#6fd36f' },
   { id: 'frog-blue', kind: 'frog', name: 'Blue Frog', color: '#6cc8ff' },
   { id: 'frog-purple', kind: 'frog', name: 'Grape Frog', color: '#b48cff' },
+  { id: 'kitten-ginger', kind: 'kitten', name: 'Ginger Kitty', color: '#ffb062' },
+  { id: 'kitten-misty', kind: 'kitten', name: 'Misty Kitty', color: '#b9b9cc' },
+  { id: 'kitten-snow', kind: 'kitten', name: 'Snowy Kitty', color: '#ffffff' },
+  { id: 'piglet-pink', kind: 'piglet', name: 'Pinky Piglet', color: '#ffb3c8' },
+  { id: 'piglet-peach', kind: 'piglet', name: 'Peach Piglet', color: '#ffcfa8' },
+  { id: 'piglet-lilac', kind: 'piglet', name: 'Lilac Piglet', color: '#d9b8ff' },
+  { id: 'hamster-honey', kind: 'hamster', name: 'Honey Hamster', color: '#f0c08a' },
+  { id: 'hamster-snow', kind: 'hamster', name: 'Snowball Hamster', color: '#fbf7f2' },
+  { id: 'hamster-cocoa', kind: 'hamster', name: 'Cocoa Hamster', color: '#b98a62' },
+  { id: 'fox-red', kind: 'fox', name: 'Red Fox', color: '#ff8a3d' },
+  { id: 'fox-arctic', kind: 'fox', name: 'Arctic Fox', color: '#eef2f6' },
+  { id: 'fox-magic', kind: 'fox', name: 'Magic Fox', color: '#b48cff' },
+  { id: 'turtle-leaf', kind: 'turtle', name: 'Leafy Turtle', color: '#5fbf6a' },
+  { id: 'turtle-ocean', kind: 'turtle', name: 'Ocean Turtle', color: '#4fb4f0' },
+  { id: 'turtle-bubble', kind: 'turtle', name: 'Bubblegum Turtle', color: '#ff9ec4' },
 ];
-export const PET_MODELS = ['pet_bunny', 'pet_chick', 'pet_puppy', 'pet_frog'];
+export const PET_MODELS = ['pet_bunny', 'pet_chick', 'pet_puppy', 'pet_frog', 'pet_kitten', 'pet_piglet', 'pet_hamster', 'pet_fox', 'pet_turtle'];
 export async function loadPetModels() { return loadModels(PET_MODELS); }
 export function petModel(models, pet) { const m = models['pet_' + pet.kind].clone(true); tint(m, 'coat', pet.color); return m; }
 
